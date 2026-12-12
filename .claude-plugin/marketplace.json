@@ -1,0 +1,16 @@
+{
+  "name": "spec-factory",
+  "description": "The spec-factory plugin.",
+  "owner": {
+    "name": "Matt Gordon",
+    "url": "https://github.com/matthew-a-gordon"
+  },
+  "allowCrossMarketplaceDependenciesOn": ["mattpocock"],
+  "plugins": [
+    {
+      "name": "spec-factory",
+      "source": "./",
+      "description": "Run a spec's tickets through supervised Claude Code workers in Herdr."
+    }
+  ]
+}

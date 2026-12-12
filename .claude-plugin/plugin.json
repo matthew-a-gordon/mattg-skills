@@ -1,0 +1,13 @@
+{
+  "name": "spec-factory",
+  "description": "Run a spec's tickets through supervised Claude Code workers in Herdr, with scripts that launch, gate, verify and merge their work.",
+  "author": {
+    "name": "Matt Gordon",
+    "url": "https://github.com/matthew-a-gordon"
+  },
+  "homepage": "https://github.com/matthew-a-gordon/spec-factory",
+  "repository": "https://github.com/matthew-a-gordon/spec-factory",
+  "license": "Apache-2.0",
+  "keywords": ["orchestration", "worktree", "herdr", "spec", "tickets"],
+  "dependencies": [{ "name": "mattpocock-skills", "marketplace": "mattpocock" }]
+}
