@@ -66,11 +66,16 @@ ticket that fails a check, or turns out to touch something sensitive, is parked 
 request.
 
 To run it nightly, start it in a Herdr terminal from your own scheduler, such as cron, on the
-machine that runs Herdr. A cloud schedule cannot reach Herdr. Run it by hand first.
+machine that runs Herdr. A cloud schedule cannot reach Herdr. Run the sweep by hand first. A
+crontab line, with your own login shell:
 
 ```sh
-hc run --bg --cwd <repo> -- claude --model sonnet --permission-mode auto "/spec-factory:backlog-sweep 3"
+0 1 * * * /bin/zsh -lic 'hc run --bg --cwd <repo> -- /bin/zsh -lic "claude --model sonnet --permission-mode auto \"/spec-factory:backlog-sweep 3\""'
 ```
+
+Both shells are needed. The first finds `hc`, and the second finds `claude`, which Herdr on its
+own may not. The session stays open when the sweep finishes, so close it and its workers when you
+have merged.
 
 ## Commands
 
