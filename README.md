@@ -34,7 +34,10 @@ fails to load for want of its dependency.
 
 Run `/spec-factory:repo-setup` in it. It writes `.claude/factory.toml`, the repository's own
 rules, and the settings that offer the plugin to your teammates, and opens a pull request. Each
-teammate still installs the plugin once.
+teammate still installs the plugin once, and that install covers the repository's git worktrees.
+
+Trust the repository in Claude Code before the first run. A worker started in one you have not
+trusted stops at the trust prompt, and `factory-launch` exits 3 for you to answer it.
 
 The [config reference](docs/config.md) lists every setting. The config is read from the default
 branch, so it takes effect once you merge it.
