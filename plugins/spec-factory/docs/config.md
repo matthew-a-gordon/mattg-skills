@@ -16,7 +16,7 @@ word.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `prefix` | list of strings, optional | A program and its arguments, put before every command this file configures |
+| `prefix` | list of strings, optional | A program and its arguments, put before every command that a script runs from this file |
 
 The commands run with `bash -c`, so they get the tools on the caller's `PATH`. A repository that
 pins its tools names the program that provides them:
@@ -28,7 +28,8 @@ prefix = ["mise", "exec", "--"]
 
 Each of `gate.commands`, `gate.when`, `worktree.setup`, `verify.commands` and a stack's `running`
 then runs as `mise exec -- bash -c '<command>'`. The whole of a compound command is inside, and a
-gate record still names the command alone.
+gate record still names the command alone. A stack's `down` is only printed for a person to run, and
+the servers in an `mcp_config` start as written.
 
 - The prefix must end where a program name can follow, and must print nothing to standard output:
   a stack probe would read the line as something running.
@@ -40,8 +41,8 @@ gate record still names the command alone.
   asking. To have a change to these files reviewed, list them in `sensitive.paths`.
 - A tool manager that installs missing tools may also rewrite its lockfile. The gate fails a
   command that changes the tree, so commit an up-to-date lockfile.
-- A prefix program that is not installed stops the gate, setup and verify. A stack then counts as
-  unknown, never as down.
+- A prefix program that is not installed stops the gate, and stops setup and verify when they have
+  commands to run. A stack then counts as unknown, never as down.
 - A worker's Claude session does not get the prefix. It covers the commands in this file only.
 
 ## `[gate]`

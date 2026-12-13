@@ -33,8 +33,8 @@ def shell(command, prefix, cwd, **options):
     try:
         return subprocess.run(argv, cwd=cwd, stdin=subprocess.DEVNULL, **options)
     except OSError as error:
-        raise Refusal(2, f"cannot run `{argv[0]}` for `{command}` (see [shell] prefix in "
-                         f"factory.toml): {error.strerror}") from None
+        hint = " (see [shell] prefix in factory.toml)" if prefix else ""
+        raise Refusal(2, f"cannot run `{argv[0]}` for `{command}`{hint}: {error.strerror}") from None
 
 
 def require_worktree(path):

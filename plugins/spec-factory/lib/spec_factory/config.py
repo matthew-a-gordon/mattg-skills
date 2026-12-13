@@ -85,8 +85,7 @@ def parse(text):
     except tomllib.TOMLDecodeError as error:
         raise _bad(str(error)) from None
     _table(data, "", {"gate", "worktree", "sensitive", "review", "integration", "verify",
-                      "evidence", "stacks",
-                      "shell"})
+                      "evidence", "stacks", "shell"})
 
     gate = _table(data.get("gate", {}), "gate", {"commands", "when"})
     commands = _strings(gate.get("commands", []), "gate.commands")

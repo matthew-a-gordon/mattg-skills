@@ -51,6 +51,14 @@ class Verify(Case):
 
 
 class Stacks(Case):
+    def test_a_prefix_that_fails_leaves_the_stack_unknown_and_shows_its_error(self):
+        run = self.repo('[gate]\ncommands = ["true"]\n[stacks.test]\nrunning = "true"\n'
+                        '[shell]\nprefix = ["sh", "-c", "echo config is not trusted >&2; exit 1", "x"]\n')
+        run.run("factory-stack", "join", "a")
+        done = run.run("factory-stack", "release", "a")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("config is not trusted", done.stderr)
+
     def test_the_running_probe_runs_in_the_environment(self):
         run = self.repo(f"[gate]\ncommands = [\"true\"]\n[stacks.test]\nrunning = 'echo \"tool-env=$TOOLENV\"'\n"
                         + PREFIX)
