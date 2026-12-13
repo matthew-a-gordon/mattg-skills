@@ -5,7 +5,7 @@ import re
 import subprocess
 from datetime import datetime
 
-from .common import changed_files, dirty_files, git, tail
+from .common import changed_files, dirty_files, git, shell, tail
 from .gate import records, required_commands
 from .globs import any_match
 
@@ -100,8 +100,8 @@ def verify(worktree, issue, config, default, base=None, model=None, review=None,
                      "on the committed branch")
 
     for command in config.checks:
-        done = subprocess.run(["bash", "-c", command], cwd=worktree, capture_output=True,
-                              text=True, errors="replace", stdin=subprocess.DEVNULL)
+        done = shell(command, config.shell_prefix, worktree, capture_output=True, text=True,
+                     errors="replace")
         output = tail(done.stdout + done.stderr, 3).replace("\n", "; ")
         report.check(done.returncode == 0, f"repo check `{command}`",
                      f"repo check `{command}` exit {done.returncode} {output}".rstrip())

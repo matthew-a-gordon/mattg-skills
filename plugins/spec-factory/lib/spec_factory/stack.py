@@ -8,14 +8,13 @@ import fcntl
 import hashlib
 import os
 import re
-import subprocess
 import sys
 import time
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from .common import Refusal, common_dir, git
+from .common import Refusal, common_dir, git, shell, tail
 
 
 def _repo_key(url):
@@ -29,8 +28,9 @@ def _repo_key(url):
 
 
 class Lease:
-    def __init__(self, cwd, name, stack):
-        self.cwd, self.name, self.stack = cwd, name, stack
+    def __init__(self, cwd, name, stack, shell_prefix):
+        self.cwd, self.name, self.stack, self.shell_prefix = cwd, name, stack, shell_prefix
+        self.shown_probe_error = None
         origin = git(cwd, "remote", "get-url", "origin", check=False)
         key = _repo_key(origin.stdout.strip()) if origin.returncode == 0 else str(common_dir(cwd))
         label = key.rsplit("/", 1)[-1]
@@ -60,11 +60,24 @@ class Lease:
 
     def running(self):
         """What is up, or None when that cannot be told. Unknown is never read as down."""
-        done = subprocess.run(["bash", "-c", self.stack["running"]], cwd=self.cwd,
-                              capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        try:
+            done = shell(self.stack["running"], self.shell_prefix, self.cwd, capture_output=True,
+                         text=True)
+        except Refusal as refusal:
+            self._show_probe_error(str(refusal))
+            return None
         if done.returncode != 0:
+            # The prefix program can start and then refuse, and only its own message says why.
+            if self.shell_prefix and done.stderr.strip():
+                self._show_probe_error(tail(done.stderr, 3))
             return None
         return [line for line in done.stdout.splitlines() if line.strip()]
+
+    def _show_probe_error(self, text):
+        """`wait` probes every few seconds, so a reason is shown only when it changes."""
+        if text != self.shown_probe_error:
+            self.shown_probe_error = text
+            print(text, file=sys.stderr, flush=True)
 
     def join(self, who):
         with self.locked() as queue:

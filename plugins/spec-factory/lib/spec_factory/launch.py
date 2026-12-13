@@ -14,7 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from .common import Refusal, common_dir, default_ref, git, tail
+from .common import Refusal, common_dir, default_ref, git, shell, tail
 
 NAME = re.compile(r"[a-z0-9_-]{1,32}")
 UNFILLED = ("[[FILL", "<!--")
@@ -114,8 +114,11 @@ def prepare(repo, directory, config):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
     for command in config.setup:
-        done = subprocess.run(["bash", "-c", command], cwd=directory, capture_output=True,
-                              text=True, errors="replace", stdin=subprocess.DEVNULL)
+        try:
+            done = shell(command, config.shell_prefix, directory, capture_output=True, text=True,
+                         errors="replace")
+        except Refusal as refusal:
+            raise Refusal(4, f"worktree setup: {refusal}") from None
         if done.returncode != 0:
             raise Refusal(4, f"worktree setup `{command}` exit {done.returncode}:\n"
                              f"{tail(done.stdout + done.stderr)}")

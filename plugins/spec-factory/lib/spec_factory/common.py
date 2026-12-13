@@ -27,6 +27,16 @@ def git(cwd, *args, check=True):
     return done.stdout
 
 
+def shell(command, prefix, cwd, **options):
+    """Run a command from the config with `bash -c`, after the `[shell] prefix` if it has one."""
+    argv = [*prefix, "bash", "-c", command]
+    try:
+        return subprocess.run(argv, cwd=cwd, stdin=subprocess.DEVNULL, **options)
+    except OSError as error:
+        hint = " (see [shell] prefix in factory.toml)" if prefix else ""
+        raise Refusal(2, f"cannot run `{argv[0]}` for `{command}`{hint}: {error.strerror}") from None
+
+
 def require_worktree(path):
     """The root of the worktree holding `path`: a check run lower down would see less."""
     path = Path(path)

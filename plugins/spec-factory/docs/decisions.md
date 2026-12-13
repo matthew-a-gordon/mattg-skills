@@ -41,3 +41,5 @@ those live in each repository's config.
   `.github/validate.py` runs it and allows that one warning.
 - Nothing is pinned: no version, ref or sha.
 - The config comes from the default branch, never from a worker's worktree.
+- A repository's tool environment is named in its config, as a `[shell] prefix`. The plugin does
+  not detect one, so it is not tied to any tool manager.

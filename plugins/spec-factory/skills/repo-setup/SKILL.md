@@ -16,6 +16,9 @@ Find, from the files and CI workflows, not from memory:
 
 - the commands a change must pass, and which run only for some paths
 - what a fresh worktree needs: untracked files to copy, dependencies to install
+- whether the repo pins its tools, as with `mise.toml`, a flake or `.envrc`. If it does, propose a
+  `[shell] prefix`, such as `["mise", "exec", "--"]`, and ask whether the files that pin them
+  belong in `sensitive.paths`, since a branch that changes one changes what the gate runs
 - the sensitive areas: auth, tenancy, data migrations, money, anything a mistake cannot undo
 - local services that only one worktree can use at a time, and the MCP servers that work on each
   needs

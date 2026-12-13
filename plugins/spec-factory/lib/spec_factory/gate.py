@@ -5,7 +5,7 @@ import subprocess
 import time
 from datetime import datetime, timezone
 
-from .common import Refusal, changed_files, common_dir, dirty_files, git, tail
+from .common import Refusal, changed_files, common_dir, dirty_files, git, shell, tail
 from .globs import any_match
 
 
@@ -56,8 +56,8 @@ def run(worktree, against, config):
         _record(path, command, commit, None)
         started = time.monotonic()
         with open(log, "w") as out:
-            exit_code = subprocess.run(["bash", "-c", command], cwd=worktree, stdin=subprocess.DEVNULL,
-                                       stdout=out, stderr=subprocess.STDOUT).returncode
+            exit_code = shell(command, config.shell_prefix, worktree, stdout=out,
+                              stderr=subprocess.STDOUT).returncode
         seconds = round(time.monotonic() - started, 1)
 
         if git(worktree, "rev-parse", "HEAD").strip() != commit or dirty_files(

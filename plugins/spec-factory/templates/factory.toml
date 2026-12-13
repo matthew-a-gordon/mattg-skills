@@ -2,6 +2,10 @@
 # https://github.com/matthew-a-gordon/mattg-skills/blob/main/plugins/spec-factory/docs/config.md
 # The scripts read this file from the default branch, so a change takes effect once it is merged.
 
+# Put before each command the scripts run from this file, so it gets the tools the repo pins.
+# [shell]
+# prefix = ["mise", "exec", "--"]
+
 [gate]
 # The checks every commit passes. `factory-gate` runs them and records the result.
 commands = ["make check"]

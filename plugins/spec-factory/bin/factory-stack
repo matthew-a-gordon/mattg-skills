@@ -32,11 +32,12 @@ def command():
     if args.action != "status" and not args.name:
         parser.error(f"{args.action} needs a name")
     cwd = common.require_worktree(".")
-    stacks = config.load(cwd).stacks
+    settings = config.load(cwd)
+    stacks = settings.stacks
     chosen = args.stack or (next(iter(stacks)) if len(stacks) == 1 else None)
     if chosen not in stacks:
         parser.error(f"name a stack with -s: {', '.join(stacks) or 'the config has none'}")
-    lease = stack.Lease(cwd, chosen, stacks[chosen])
+    lease = stack.Lease(cwd, chosen, stacks[chosen], settings.shell_prefix)
     if args.action == "join":
         print(f"{args.name} is #{lease.join(args.name)} in the {chosen} queue")
     elif args.action == "status":
