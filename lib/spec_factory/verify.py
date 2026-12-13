@@ -57,7 +57,8 @@ def _gh(worktree, *args):
         return None
 
 
-def verify(worktree, issue, config, default, base=None, model=None, review=None, group=False):
+def verify(worktree, issue, config, default, base=None, model=None, review=None, group=False,
+           routine=False):
     """Print one PASS, FAIL or NOTE line per check. `issue` is None for a worker with no ticket."""
     report = Report()
     against = base or default
@@ -105,15 +106,19 @@ def verify(worktree, issue, config, default, base=None, model=None, review=None,
         report.check(done.returncode == 0, f"repo check `{command}`",
                      f"repo check `{command}` exit {done.returncode} {output}".rstrip())
 
+    sensitive = sensitive_files(worktree, config, against, changed)
     if issue is not None:
-        _evidence(report, worktree, issue, config, own, changed)
-    _tier(report, worktree, config, against, changed, model, review)
+        # A spec run reviews the whole diff before its PR, so a ticket in it needs a review of its
+        # own only when it is sensitive. A ticket with its own PR has no such later review.
+        needs_review = bool(sensitive) or config.review_every_ticket or not (base or routine)
+        _evidence(report, worktree, issue, config, own, changed, needs_review)
+    _tier(report, config, sensitive, model, review)
     if base is None and not group:
         _pull_request(report, worktree, issue, head, default.partition("/")[2])
     return report
 
 
-def _evidence(report, worktree, issue, config, own, changed):
+def _evidence(report, worktree, issue, config, own, changed, needs_review):
     """The notes may sit in any comment this gh account posted since the first commit.
 
     An older comment is not evidence: a triage brief names the mutation too. The author date
@@ -147,9 +152,12 @@ def _evidence(report, worktree, issue, config, own, changed):
         return
     bodies = [comment["body"] for comment in mine]
     reviews = [result for body in bodies for result in CODE_REVIEW.findall(body)]
-    report.check(reviews and not NOT_RUN.match(reviews[-1]),
-                 "the notes show the code review result",
-                 "the notes have no 'Code-review:' line with a result")
+    if needs_review:
+        report.check(reviews and not NOT_RUN.match(reviews[-1]),
+                     "the notes show the code review result",
+                     "the notes have no 'Code-review:' line with a result")
+    else:
+        report.note("no review of its own: the diff touches nothing sensitive")
     results = [(word.lower(), comment) for comment in mine
                for word in MUTATION.findall(comment["body"])]
     red = bool(results) and results[-1][0] == "red"
@@ -202,8 +210,7 @@ def sensitive_files(worktree, config, against, changed):
     return sorted(found)
 
 
-def _tier(report, worktree, config, against, changed, model, review):
-    sensitive = sensitive_files(worktree, config, against, changed)
+def _tier(report, config, sensitive, model, review):
     wanted = config.sensitive_model
     if not sensitive:
         report.ok("the diff touches nothing sensitive")

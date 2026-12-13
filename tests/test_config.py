@@ -32,6 +32,13 @@ class Config(unittest.TestCase):
         self.assertIn("sensitive.path_patterns",
                       self.refusal('[gate]\ncommands = ["true"]\n[sensitive]\npath_patterns = ["("]\n'))
 
+    def test_the_new_settings_are_type_checked(self):
+        gate = '[gate]\ncommands = ["true"]\n'
+        self.assertIn("review.every_ticket", self.refusal(gate + '[review]\nevery_ticket = "yes"\n'))
+        self.assertIn("sensitive.build_model", self.refusal(gate + "[sensitive]\nbuild_model = 1\n"))
+        self.assertIn("stacks.db.mcp_config",
+                      self.refusal(gate + '[stacks.db]\nrunning = "true"\nmcp_config = 1\n'))
+
     def test_broken_toml_is_refused(self):
         self.assertIn("factory.toml", self.refusal("[gate\n"))
 

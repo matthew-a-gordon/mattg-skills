@@ -33,6 +33,8 @@ class Config:
     sensitive_files_with_all: list = field(default_factory=list)
     sensitive_model: str = "opus"
     sensitive_effort: str = "high"
+    build_model: str = "opus"
+    review_every_ticket: bool = False
     push: bool = False
     ignore_dirty: list = field(default_factory=list)
     checks: list = field(default_factory=list)
@@ -81,7 +83,8 @@ def parse(text):
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise _bad(str(error)) from None
-    _table(data, "", {"gate", "worktree", "sensitive", "integration", "verify", "evidence", "stacks"})
+    _table(data, "", {"gate", "worktree", "sensitive", "review", "integration", "verify",
+                      "evidence", "stacks"})
 
     gate = _table(data.get("gate", {}), "gate", {"commands", "when"})
     commands = _strings(gate.get("commands", []), "gate.commands")
@@ -101,7 +104,7 @@ def parse(text):
 
     sensitive = _table(data.get("sensitive", {}), "sensitive",
                        {"paths", "path_patterns", "line_patterns", "files_with_all", "model",
-                        "effort"})
+                        "effort", "build_model"})
     # The rules file itself is always sensitive: a change to it changes what gets reviewed.
     config.sensitive_paths = _globs(sensitive.get("paths", []), "sensitive.paths") + [
         compile_glob(PATH)]
@@ -120,6 +123,13 @@ def parse(text):
         ])
     config.sensitive_model = _string(sensitive.get("model", "opus"), "sensitive.model")
     config.sensitive_effort = _string(sensitive.get("effort", "high"), "sensitive.effort")
+    config.build_model = _string(sensitive.get("build_model", config.sensitive_model),
+                                 "sensitive.build_model")
+
+    review = _table(data.get("review", {}), "review", {"every_ticket"})
+    config.review_every_ticket = review.get("every_ticket", False)
+    if not isinstance(config.review_every_ticket, bool):
+        raise _bad("review.every_ticket must be true or false")
 
     integration = _table(data.get("integration", {}), "integration", {"push"})
     config.push = integration.get("push", False)
@@ -142,13 +152,16 @@ def parse(text):
     if not isinstance(stacks, dict):
         raise _bad("stacks must be a table")
     for name, entry in stacks.items():
-        _table(entry, f"stacks.{name}", {"running", "down"})
+        _table(entry, f"stacks.{name}", {"running", "down", "mcp_config"})
         if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
             raise _bad(f"stacks.{name}: use letters, digits, _ and - in a stack name")
         config.stacks[name] = {
             "running": _string(entry.get("running"), f"stacks.{name}.running"),
             "down": _string(entry.get("down", "stop it"), f"stacks.{name}.down"),
         }
+        if "mcp_config" in entry:
+            config.stacks[name]["mcp_config"] = _string(entry["mcp_config"],
+                                                        f"stacks.{name}.mcp_config")
     return config
 
 

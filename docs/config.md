@@ -31,8 +31,9 @@ calls for.
 
 ## `[sensitive]`
 
-A diff that matches any rule needs a worker that ran on `model`, or a code review on `model`
-passed to `factory-verify` as `--review <url>`. A change to `.claude/factory.toml` always counts.
+A diff that matches any rule gets a review of its own. It also needs a worker that ran on `model`,
+or a code review on `model` passed to `factory-verify` as `--review <url>`. A change to
+`.claude/factory.toml` always counts.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -42,9 +43,20 @@ passed to `factory-verify` as `--review <url>`. A change to `.claude/factory.tom
 | `files_with_all` | list of lists of regular expressions | A changed file that holds every pattern of one group, before or after |
 | `model` | string, default `opus` | The model tier sensitive work needs |
 | `effort` | string, default `high` | The effort level the coordinator launches it with |
+| `build_model` | string, default the value of `model` | The model that builds a sensitive ticket. A smaller one leaves the review to `model` |
 
 Regular expressions are Python's, matched without regard to case. In globs, `*` and `?` stay
 inside one path segment and `**` crosses them.
+
+## `[review]`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `every_ticket` | boolean, default `false` | Give every ticket in a spec run a review of its own |
+
+Without it, a ticket in a spec run is reviewed on its own only when its diff is sensitive. The
+whole spec is reviewed before its PR either way. A ticket with its own PR is always reviewed,
+except in the backlog lane.
 
 ## `[integration]`
 
@@ -61,9 +73,8 @@ inside one path segment and `**` crosses them.
 
 ## `[[evidence]]`
 
-Every worker's issue comments must carry a `Code-review: <result>` line and a
-`Mutation-result: red` line.
-Each `[[evidence]]` table adds one more requirement.
+A ticket's issue comments must carry a `Mutation-result: red` line, and a `Code-review: <result>`
+line when the ticket gets a review of its own. Each `[[evidence]]` table adds one more requirement.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -78,3 +89,4 @@ A stack is a local service, such as a database in containers, that one worktree 
 |---|---|---|
 | `running` | command | Prints one line for each thing that is up, and nothing when the stack is down. A non-zero exit means unknown, which is never read as down |
 | `down` | string, optional | The command to name when a release is refused |
+| `mcp_config` | path, optional | A committed MCP config file. `factory-launch --stack <name>` starts the worker with its servers and no others, read from the default branch |

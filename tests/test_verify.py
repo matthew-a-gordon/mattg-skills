@@ -62,7 +62,15 @@ class SpecWorker(Case):
         self.assert_passes(self.verify())
 
 
+EVERY_TICKET = CONFIG + """
+[review]
+every_ticket = true
+"""
+
+
 class Evidence(Case):
+    config = EVERY_TICKET
+
     def test_no_comment_since_the_first_commit_fails(self):
         for comments in [[], [comment(GOOD_NOTES, at=BEFORE_FIRST_COMMIT)],
                          [comment(GOOD_NOTES, mine=False)]]:
@@ -115,6 +123,47 @@ class Evidence(Case):
         done = r.run("factory-verify", r.worker, "-", "--base", "feat/spec", "--model", "sonnet")
         self.assert_passes(done)
         self.assertEqual(r.calls("gh"), [])
+
+
+class ReviewByRisk(Case):
+    config = CONFIG + """
+[sensitive]
+paths = ["db/**"]
+"""
+    MISSING = "the notes have no 'Code-review:' line"
+
+    def setUp(self):
+        super().setUp()
+        self.run_.set_comments(comment("Mutation-result: red"))
+
+    def touch(self, path):
+        self.run_.commit(self.run_.worker, path, "x\n", "feat: touch")
+
+    def test_a_routine_ticket_in_a_spec_run_needs_no_review_of_its_own(self):
+        done = self.verify()
+        self.assert_passes(done)
+        self.assertRegex(done.stdout, "(?m)^NOTE no review of its own")
+
+    def test_a_sensitive_ticket_needs_one_even_when_it_was_built_on_the_sensitive_model(self):
+        self.touch("db/001.sql")
+        self.assert_fails(self.verify(model="opus"), self.MISSING)
+        self.run_.set_comments(comment("Code-review: clean\nMutation-result: red"))
+        self.assert_passes(self.verify(model="opus"))
+
+    def test_a_ticket_with_its_own_pr_needs_one_unless_it_is_called_routine(self):
+        r = self.run_
+        r.gate(r.ticket)
+        ticket = ["factory-verify", r.ticket, "7", "--model", "sonnet"]
+        self.assert_fails(r.run(*ticket), self.MISSING)
+        self.assert_passes(r.run(*ticket, "--routine"))
+
+    def test_calling_a_sensitive_ticket_routine_changes_nothing(self):
+        r = self.run_
+        r.commit(r.ticket, "db/001.sql", "x\n", "feat: touch")
+        r.set_pr(body=f"{CLOSES_7}\n", head=r.head(r.ticket))
+        r.gate(r.ticket)
+        done = r.run("factory-verify", r.ticket, "7", "--model", "opus", "--routine")
+        self.assert_fails(done, self.MISSING)
 
 
 class RepoEvidence(Case):
