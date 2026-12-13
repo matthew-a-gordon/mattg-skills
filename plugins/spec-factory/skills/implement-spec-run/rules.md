@@ -32,8 +32,8 @@ human can switch with `/model` before approving.
 - Take blocked-by edges from GitHub's native issue dependencies. A dependency written only in a
   body is not enforced: say so in the plan.
 - Check each premise a ticket cites against the tree as it is now, and note the file, line and
-  function or type it rests on for the brief. Use the repo's code index when it has one, then the
-  `LSP` tool, then `rg`.
+  function or type it rests on for the brief. Find them with `rg -n`, and use the `LSP` tool's
+  findReferences when a name is too common for that.
 - Size each ticket to finish under about 150k tokens of worker context. One that touches more than
   one seam, or more than about five files, is likely to pass that: propose its parts in the plan.
   When the human approves, file them as sub-issues with their blocked-by edges, in its place.

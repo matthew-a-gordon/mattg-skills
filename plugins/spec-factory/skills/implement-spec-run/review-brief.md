@@ -28,10 +28,12 @@ Stack: none. Start no shared service. If a check needs one, ask.
 
 ## Finding things
 
-Start from the files named above. To search, use the repo's code index when it has one, then the
-`LSP` tool, then `rg`, and read the lines you need rather than whole files. Send open-ended
-exploration, such as how a subsystem works, to an Explore subagent, so its reading stays out of
-your context. Before you report that something does not exist, search a second way.
+Start from the files named above. To find who uses a function, class or type, use `rg -n`, which
+shows each matching line. When the name is so common that most hits are unrelated, use the `LSP`
+tool's findReferences, loading it with ToolSearch (`select:LSP`) if it is not loaded. Read the lines
+you need rather than whole files. Send open-ended exploration, such as how a subsystem works, to an
+Explore subagent, so its reading stays out of your context. Before you report that something does
+not exist, search a second way.
 
 ## Work
 
