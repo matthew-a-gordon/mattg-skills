@@ -58,6 +58,15 @@ class Gate(unittest.TestCase):
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertEqual(self.records(self.run_.worker), [])
 
+    def test_origin_head_pointing_at_a_local_branch_is_ignored(self):
+        self.run_.commit(self.run_.worker, ".claude/factory.toml",
+                         '[gate]\ncommands = ["echo loose"]\n', "chore: loosen")
+        self.run_.git(self.run_.worker, "symbolic-ref", "refs/remotes/origin/HEAD",
+                      "refs/heads/feat/spec-t2")
+        self.run_.gate(self.run_.worker, "feat/spec")
+        self.assertEqual([r["command"] for r in self.records(self.run_.worker)],
+                         ["echo lint", "test ! -e broken"])
+
     def test_the_commands_come_from_the_default_branch_not_the_worktree(self):
         self.run_.commit(self.run_.worker, ".claude/factory.toml",
                          '[gate]\ncommands = ["echo loose"]\n', "chore: loosen")

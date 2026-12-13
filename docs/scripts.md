@@ -8,6 +8,13 @@ Everything else stays an instruction in a skill. Each script's header starts its
 The plugin's `bin/` is on the Bash tool's `PATH` while the plugin is enabled, so sessions and
 workers call these by name. Run one with `--help` for its arguments.
 
+## What the checks protect against
+
+They guard against mistakes: a check skipped, a claim not backed, a commit that moved, a rule
+loosened in a branch. They do not guard against a hostile worker. A worker runs as the same user
+and shares the clone's git directory, so it could write gate records or move remote-tracking refs
+by hand. A person merges every pull request, and that review is the security boundary.
+
 ## `factory-launch`
 
 Makes the worker's worktree, copies and sets up what the config lists, starts Claude in a new
@@ -28,8 +35,6 @@ the last lines of a failure reach the session.
 Why a script: a record proves a command passed on this commit. A comment saying so does not.
 
 It refuses a dirty tree, and records nothing for a command that moves `HEAD` or changes the tree.
-The record guards against mistakes. It does not guard against a hostile worker, which runs as the
-same user and could write the file itself.
 
 ## `factory-verify`
 

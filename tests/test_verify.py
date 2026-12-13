@@ -181,6 +181,17 @@ files_with_all = [["'use job'", "createAdminClient"]]
         self.touch("src/notes/scoped.ts", "q;\n")
         self.assert_fails(self.verify(), "the diff is sensitive.*scoped.ts")
 
+    def test_a_file_git_calls_binary_is_still_read(self):
+        for name, attributes, content in [
+            ("an attribute", "*.ts binary\n", "q.eq('org_id', t);\n"),
+            ("a NUL byte", "", "q.eq('org_id', t);\x00\n"),
+        ]:
+            with self.subTest(name):
+                self.run_.commit(self.run_.worker, ".gitattributes", attributes, "chore: attributes")
+                self.touch("src/notes/second.ts", content)
+                self.assert_fails(self.verify(), "the diff is sensitive.*second.ts")
+                self.run_.git(self.run_.worker, "reset", "-q", "--hard", "HEAD~2")
+
     def test_markdown_lines_do_not_count(self):
         self.touch("docs/notes.md", "Every row carries org_id.\n")
         self.assert_passes(self.verify())

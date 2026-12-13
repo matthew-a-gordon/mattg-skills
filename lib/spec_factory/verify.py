@@ -174,7 +174,7 @@ def sensitive_files(worktree, config, against, changed):
             continue
         if config.sensitive_lines and not path.lower().endswith(MARKDOWN):
             patch = git(worktree, "diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff",
-                        "--no-textconv", f"{against}...HEAD", "--", f":(literal){path}")
+                        "--no-textconv", "--text", f"{against}...HEAD", "--", f":(literal){path}")
             hunks = patch.partition("\n@@")[2].splitlines()
             lines = [line[1:] for line in hunks if line.startswith(("+", "-"))]
             if any(p.search(line) for p in config.sensitive_lines for line in lines):

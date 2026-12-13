@@ -41,9 +41,11 @@ def common_dir(cwd):
 
 def default_ref(cwd):
     """The remote default branch, such as origin/main, as a local ref. Nothing is fetched."""
-    head = git(cwd, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD", check=False)
-    if head.returncode == 0:
-        return head.stdout.strip()
+    head = git(cwd, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", check=False)
+    target = head.stdout.strip()
+    # Only a remote-tracking ref counts: a local branch here would be somebody's own rules.
+    if head.returncode == 0 and target.startswith("refs/remotes/origin/"):
+        return target.removeprefix("refs/remotes/")
     if git(cwd, "rev-parse", "--verify", "--quiet", "origin/main", check=False).returncode == 0:
         return "origin/main"
     raise Refusal(2, "no origin/HEAD or origin/main here: run `git remote set-head origin --auto`")
