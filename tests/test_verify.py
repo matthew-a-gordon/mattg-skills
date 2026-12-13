@@ -74,6 +74,12 @@ class Evidence(Case):
         self.run_.set_comments(comment("Mutation-result: red"))
         self.assert_fails(self.verify(), "the notes have no 'Code-review:' line")
 
+    def test_before_the_review_only_the_code_review_line_is_missing(self):
+        self.run_.set_comments(comment("Mutation-result: red"))
+        done = self.verify()
+        self.assertEqual([line for line in done.stdout.splitlines() if line.startswith("FAIL")],
+                         ["FAIL the notes have no 'Code-review:' line with a result"])
+
     def test_prose_about_a_review_or_a_failure_is_not_a_result(self):
         self.run_.set_comments(comment(
             "Code review: not run. Mutation: dropped the guard. No test failed, 0 failed."))

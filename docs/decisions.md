@@ -11,7 +11,10 @@ those live in each repository's config.
 ## The loop
 
 - One worktree and one worker per ticket, launched with `/mattpocock-skills:implement #N`.
-- A worker shows test-first work, a named mutation that failed, a code review and a passing gate.
+- A ticket shows test-first work, a named mutation that failed, a code review and a passing gate.
+- One session builds a ticket and a second reviews and fixes it. Review and fixes done in the
+  builder's session would run at its largest context.
+- A ticket is sized to finish under about 150k tokens of context. A larger one is split.
 - A spec lands verified fast-forwards on one integration branch and opens one PR.
 - A person merges every PR. Every change goes through a PR, documentation included.
 - Commit subjects and PR titles are Conventional Commits. This is an instruction, with no hook.

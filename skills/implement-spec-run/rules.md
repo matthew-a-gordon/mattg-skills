@@ -17,7 +17,8 @@ The human approves these with the plan table. You may raise a tier for one ticke
 | Work | Model | Effort |
 |---|---|---|
 | A ticket whose likely diff matches nothing under `[sensitive]` | `sonnet` | default |
-| A sensitive ticket, and a code review of a sensitive diff built below that tier | `[sensitive].model` | `[sensitive].effort` |
+| A sensitive ticket | `[sensitive].model` | `[sensitive].effort` |
+| The review and fix of a ticket | the ticket's tier, or `[sensitive].model` when the diff is sensitive | the matching effort |
 | A fix worker or a merge of the default branch | `[sensitive].model` | `[sensitive].effort` |
 | Read-only checks: board status, CI, `gh` queries | `haiku` | default |
 
@@ -27,7 +28,12 @@ The human approves these with the plan table. You may raise a tier for one ticke
 
 - Take blocked-by edges from GitHub's native issue dependencies. A dependency written only in a
   body is not enforced: say so in the plan.
-- Check each premise a ticket cites against the tree as it is now.
+- Check each premise a ticket cites against the tree as it is now, and note the file, line and
+  function or type it rests on for the brief. Use the repo's code index when it has one, then the
+  `LSP` tool, then `rg`.
+- Size each ticket to finish under about 150k tokens of worker context. One that touches more than
+  one seam, or more than about five files, is likely to pass that: propose its parts in the plan.
+  When the human approves, file them as sub-issues with their blocked-by edges, in its place.
 - For a ticket that deletes or moves files, search the repo for readers of those paths (code,
   tests, comments, docs). A reader outside the ticket's scope needs its own ticket or a wider one:
   put it in the plan.
@@ -53,25 +59,32 @@ tool is available.
 When a ticket has run for 12 hours, waits included, ask the human whether to continue, cut scope
 or park it.
 
-## Review worker
+## Review and fix
 
-When a check says the diff is sensitive and the worker ran below the sensitive tier, start a
-reviewer in the same worktree:
+The session that builds a ticket stops at its commit. A second session reviews and fixes it, so
+the review starts from a small context. For each builder that settles:
 
-```sh
-factory-launch review-<N> --branch <worker-branch> --base <worker-branch> \
-  --model <sensitive-model> --effort <sensitive-effort> --brief <file>
-```
+1. Run `factory-verify <worktree> <N> --model <tier>`, with `--base <integration branch>` in a spec
+   run and `--group` otherwise. A FAIL for the missing `Code-review:` line is expected.
+2. Fill in [`review-brief.md`](review-brief.md) with the other FAIL lines, and start the session in
+   the same worktree. Take the sensitive tier when the check called the diff sensitive.
 
-The brief: run `/mattpocock-skills:code-review` against `<review base>`, change no file, post the
-findings as a comment on issue #N, and end with the comment's URL. Send real findings to the
-ticket's worker. Then verify again with `--review <url>`.
+   ```sh
+   factory-launch review-<N> --branch <worker-branch> --base <worker-branch> \
+     --model <tier> [--effort <level>] --brief <file>
+   ```
+
+3. When it settles, verify or land the ticket. A sensitive diff built below the sensitive tier
+   takes `--review <the URL of the review comment>`.
+
+Later fixes go to the review session, which has the smaller context. When only its fixes made the
+diff sensitive, start `review-<N>-2` on the sensitive tier.
 
 ## What the checks read
 
-`factory-verify` and `factory-merge` read a `Code-review:` line and a `Mutation-result:` line from
-the worker's issue comments. A worker that reports the same facts in prose is asked for the lines,
-not excused from them.
+`factory-verify` and `factory-merge` read two lines from the issue comments: `Mutation-result:`
+from the builder and `Code-review:` from the review session. A session that reports the same facts
+in prose is asked for the line, not excused from it.
 
 ## Commits, PRs and merging
 

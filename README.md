@@ -5,8 +5,9 @@ Herdr app, one git worktree per worker. Its commands launch, gate, verify and me
 work. A person merges every pull request.
 
 A coordinator session reads the spec and its tickets, shows you a plan, and starts a worker for
-each ticket whose blockers are done. Each worker builds its ticket test-first. The coordinator
-lands only what the checks pass, on one integration branch, and opens one pull request.
+each ticket whose blockers are done. Each worker builds its ticket test-first and stops at its
+commit. A second session with a fresh context reviews and fixes it. The coordinator lands only what
+the checks pass, on one integration branch, and opens one pull request.
 
 ## Requirements
 
