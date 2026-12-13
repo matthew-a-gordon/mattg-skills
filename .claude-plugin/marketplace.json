@@ -1,6 +1,6 @@
 {
-  "name": "spec-factory",
-  "description": "The spec-factory plugin.",
+  "name": "mattg-skills",
+  "description": "Matt Gordon's Claude Code plugins.",
   "owner": {
     "name": "Matt Gordon",
     "url": "https://github.com/matthew-a-gordon"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "spec-factory",
-      "source": "./",
+      "source": "./plugins/spec-factory",
       "description": "Run a spec's tickets through supervised Claude Code workers in Herdr."
     }
   ]

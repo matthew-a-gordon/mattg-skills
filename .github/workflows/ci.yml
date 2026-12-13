@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: python3 -m unittest discover -s tests -v
+      - run: python3 -m unittest discover -s plugins/spec-factory/tests -v
 
   validate:
     runs-on: ubuntu-latest
