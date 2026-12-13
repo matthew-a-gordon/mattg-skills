@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "mattpocock": {
+      "source": { "source": "github", "repo": "mattpocock/skills" }
+    },
+    "spec-factory": {
+      "source": { "source": "github", "repo": "matthew-a-gordon/spec-factory" }
+    }
+  },
+  "enabledPlugins": {
+    "mattpocock-skills@mattpocock": true,
+    "spec-factory@spec-factory": true
+  }
+}
