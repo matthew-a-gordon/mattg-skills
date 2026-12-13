@@ -4,6 +4,8 @@ The plugin has no version numbers. Every commit on `main` is a release.
 
 ## 2026-12-13
 
+- Briefs and the coordinator's rules now search with `rg -n` first and use `LSP` only for names too
+  common for it. They no longer name a code index: a repo that has one says so in its `CLAUDE.md`.
 - `[shell] prefix` in `factory.toml` runs the gate, setup, verify and stack commands inside the
   repo's tool environment, such as `mise exec --`. **Update the plugin on every machine before a
   repo adds the key**: an older plugin refuses it.
