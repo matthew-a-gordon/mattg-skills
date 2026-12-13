@@ -23,6 +23,8 @@ Herdr space with the model, effort, brief and worker settings, and waits for the
 Why a script: a wrong flag order or a dropped flag changes the model or the cost without any
 error.
 
+`--stack <name>` limits the worker to the MCP servers that stack's `mcp_config` names.
+
 A brief that still holds `[[FILL` or an HTML comment is refused. A worker that sits at a prompt,
 such as the folder trust question, exits 3: a person answers it.
 
@@ -47,7 +49,8 @@ Why a script: the coordinator must not take a worker's word, and the checks must
 
 It reads two lines from the worker's issue comments, `Code-review: <result>` and
 `Mutation-result: red` or `survived`. Prose that mentions a review or a failure does not count, and
-the last mutation result is the one that counts.
+the last mutation result is the one that counts. The review line is required of a sensitive diff,
+and of a ticket with its own PR unless `--routine` says it came from the backlog lane.
 
 ## `factory-merge`
 

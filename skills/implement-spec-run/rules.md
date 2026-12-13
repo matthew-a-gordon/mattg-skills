@@ -1,6 +1,6 @@
 # Rules for a run
 
-These apply to `implement-spec-run` and `orchestrate-tickets`. The repo's own rules are in
+These apply to `implement-spec-run`, `orchestrate-tickets` and `backlog-sweep`. The repo's own rules are in
 `docs/agents/orchestration.md` when it has one, and they add to these.
 
 ## Before anything
@@ -16,18 +16,27 @@ The human approves these with the plan table. You may raise a tier for one ticke
 
 | Work | Model | Effort |
 |---|---|---|
-| A ticket whose likely diff matches nothing under `[sensitive]` | `sonnet` | default |
-| A sensitive ticket, and a code review of a sensitive diff built below that tier | `[sensitive].model` | `[sensitive].effort` |
+| A ticket whose likely diff matches nothing under `[sensitive]` | `sonnet` | `medium` |
+| Building a sensitive ticket | `[sensitive].build_model`, or `[sensitive].model` when unset | `[sensitive].effort` |
+| The review and fix of a ticket | the ticket's tier, or `[sensitive].model` when the diff is sensitive | the matching effort |
 | A fix worker or a merge of the default branch | `[sensitive].model` | `[sensitive].effort` |
 | Read-only checks: board status, CI, `gh` queries | `haiku` | default |
 
 `default` means the launch passes no `--effort`.
 
+You, the coordinator, need no more than Sonnet. On a larger model, say so with the plan, so the
+human can switch with `/model` before approving.
+
 ## Reading the tickets
 
 - Take blocked-by edges from GitHub's native issue dependencies. A dependency written only in a
   body is not enforced: say so in the plan.
-- Check each premise a ticket cites against the tree as it is now.
+- Check each premise a ticket cites against the tree as it is now, and note the file, line and
+  function or type it rests on for the brief. Use the repo's code index when it has one, then the
+  `LSP` tool, then `rg`.
+- Size each ticket to finish under about 150k tokens of worker context. One that touches more than
+  one seam, or more than about five files, is likely to pass that: propose its parts in the plan.
+  When the human approves, file them as sub-issues with their blocked-by edges, in its place.
 - For a ticket that deletes or moves files, search the repo for readers of those paths (code,
   tests, comments, docs). A reader outside the ticket's scope needs its own ticket or a wider one:
   put it in the plan.
@@ -35,10 +44,16 @@ The human approves these with the plan table. You may raise a tier for one ticke
   your summary.
 - A ticket is stack-touching when a check it needs uses a stack listed under `[stacks]`.
 
+## Width
+
+The plan says how many workers run at once: every ready ticket, unless the human sets a lower
+number.
+
 ## Stack
 
-Stack-touching workers queue with `factory-stack`; the brief carries the lines. Start the next
-one only when the queue or the blocked-by edges allow. Only the human runs
+Stack-touching workers queue with `factory-stack`; the brief carries the lines. Launch each with
+`--stack <name>`, its review session too, so it gets only the MCP servers the config names for that
+stack. Start the next one only when the queue or the blocked-by edges allow. Only the human runs
 `factory-stack drop`.
 
 ## Questions from workers
@@ -53,30 +68,51 @@ tool is available.
 When a ticket has run for 12 hours, waits included, ask the human whether to continue, cut scope
 or park it.
 
-## Review worker
+## Review and fix
 
-When a check says the diff is sensitive and the worker ran below the sensitive tier, start a
-reviewer in the same worktree:
+The session that builds a ticket stops at its commit. A review is a second session, so it starts
+from a small context. Which tickets get one:
 
-```sh
-factory-launch review-<N> --branch <worker-branch> --base <worker-branch> \
-  --model <sensitive-model> --effort <sensitive-effort> --brief <file>
-```
+| Ticket | Review of its own | Its check |
+|---|---|---|
+| In a spec run | Only when `factory-merge` asks: a sensitive diff, or `[review] every_ticket` | `factory-merge` |
+| With its own PR | Always | `factory-verify --group` on the builder, then `factory-verify` |
+| From the backlog lane | Never: a diff that turns out sensitive parks the ticket | `factory-verify --routine` |
 
-The brief: run `/mattpocock-skills:code-review` against `<review base>`, change no file, post the
-findings as a comment on issue #N, and end with the comment's URL. Send real findings to the
-ticket's worker. Then verify again with `--review <url>`.
+A check asks for a review with a FAIL for the missing `Code-review:` line. To start one:
+
+1. Fill in [`review-brief.md`](review-brief.md) with the other FAIL lines.
+2. Launch it in the builder's worktree, on the sensitive tier when the check called the diff
+   sensitive:
+
+   ```sh
+   factory-launch review-<N> --branch <worker-branch> --base <worker-branch> \
+     --model <tier> [--effort <level>] [--stack <name>] --brief <file>
+   ```
+
+3. When it settles, check again. A sensitive diff built below the sensitive tier takes
+   `--review <the URL of the review comment>`.
+
+Later fixes go to the review session, which has the smaller context. A ticket with no review
+session takes its fixes itself. When only a review's fixes made the diff sensitive, start
+`review-<N>-2` on the sensitive tier.
 
 ## What the checks read
 
-`factory-verify` and `factory-merge` read a `Code-review:` line and a `Mutation-result:` line from
-the worker's issue comments. A worker that reports the same facts in prose is asked for the lines,
-not excused from them.
+`factory-verify` and `factory-merge` read two lines from the issue comments: `Mutation-result:`
+from the builder and `Code-review:` from the review session. A session that reports the same facts
+in prose is asked for the line, not excused from it.
 
 ## Commits, PRs and merging
 
 - Commit subjects and PR titles are Conventional Commits: `type(scope): summary`.
 - A person merges every PR. No agent merges into the default branch or pushes to it.
+
+## Tickets that fail
+
+A ticket that ends blocked or abandoned gets an entry for the repo's `IMPOSSIBLE.md`, when it has
+one: the prompt, the context and why it failed. In a spec run the fix worker adds it to the
+integration branch. Otherwise put the entry in your report.
 
 ## Findings outside a ticket
 

@@ -18,13 +18,19 @@ copy = []
 setup = []
 
 [sensitive]
-# A diff that matches needs a worker on `model`, or a code review on `model`.
+# A diff that matches gets a review of its own, and needs `model` to have built or reviewed it.
 paths = []          # globs: "db/migrations/**"
 path_patterns = []  # regular expressions: "(^|/)auth([/._-]|$)"
 line_patterns = []  # regular expressions, matched against added and removed lines
 # files_with_all = [["pattern one", "pattern two"]]  # a file holding every pattern of a group
 model = "opus"
 effort = "high"
+# Set this to build sensitive tickets on a smaller model and review them on `model`.
+# build_model = "sonnet"
+
+# A spec run reviews the whole diff, so a ticket gets a review of its own only when sensitive.
+# [review]
+# every_ticket = true
 
 [integration]
 # Push the integration branch after each landing. Set false when a push deploys a preview.
@@ -43,3 +49,5 @@ push = true
 # [stacks.test]
 # running = "docker ps -q --filter label=com.docker.compose.project=example-test"
 # down = "make test-down"
+# The only MCP servers a worker on this stack is started with.
+# mcp_config = ".claude/mcp-test.json"

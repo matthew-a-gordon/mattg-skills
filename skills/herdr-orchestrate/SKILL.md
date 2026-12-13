@@ -37,7 +37,7 @@ Write tool (a shell heredoc runs the backticks in it), then from the repo:
 
 ```sh
 factory-launch <name> --branch <branch> --base <base> --model <tier> [--effort <level>] \
-  --brief <brief-file> [--prompt "/mattpocock-skills:implement #<issue>"]
+  [--stack <name>] --brief <brief-file> [--prompt "/mattpocock-skills:implement #<issue>"]
 ```
 
 It makes the worktree from `<base>`, copies and sets up what `.claude/factory.toml` lists, starts
@@ -51,6 +51,8 @@ pass the Bash timeout, so run it with a longer timeout or in the background.
   the launch prompt.
 - A branch that is already in a worktree is reused when `<base>` is in it. Pass the branch itself
   as `<base>` to start a second worker in the same worktree, one at a time.
+- Pass `--stack <name>` for a worker that uses a local stack. It starts with only the MCP servers
+  that stack's config names.
 - Pass `--permission-mode` only when the human named a mode.
 - Pass `--no-worker-settings` for a task that needs a plugin or connector that file turns off.
 
@@ -70,7 +72,8 @@ Start the whole independent wave before the first wait.
 ## Coordinate
 
 Run `hc wait <address> --timeout 1800` for each worker as its own background command, so you are
-told as each one settles. A `reason: timeout` is a check-in: wait again.
+told as each one settles. A `reason: timeout` is a check-in: wait again. The blocking wait is the
+only waiting you do: each look at a worker in a sleep loop costs a turn at your context size.
 
 Status comes from the agent's own reports (`hc get <address>`, field `status`): `working`, `idle`,
 `done`, `blocked`, `error`. Screen text is never status.

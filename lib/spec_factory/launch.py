@@ -14,7 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from .common import Refusal, common_dir, git, tail
+from .common import Refusal, common_dir, default_ref, git, tail
 
 NAME = re.compile(r"[a-z0-9_-]{1,32}")
 UNFILLED = ("[[FILL", "<!--")
@@ -121,10 +121,34 @@ def prepare(repo, directory, config):
                              f"{tail(done.stdout + done.stderr)}")
 
 
-def claude_argv(brief, model, effort=None, prompt=None, permission_mode=None, settings=True):
+def stack_servers(repo, config, stack):
+    """The MCP servers a stack worker is limited to, or None. Read from the default branch."""
+    if stack is None:
+        return None
+    if stack not in config.stacks:
+        raise Refusal(2, f"no stack '{stack}' in the config")
+    path = config.stacks[stack].get("mcp_config")
+    if path is None:
+        return None
+    ref = default_ref(repo)
+    done = git(repo, "show", f"{ref}:{path}", check=False)
+    if done.returncode != 0:
+        raise Refusal(2, f"no {path} on {ref}: stacks.{stack}.mcp_config names it")
+    try:
+        json.loads(done.stdout)
+    except json.JSONDecodeError as error:
+        raise Refusal(2, f"{path} on {ref} is not JSON: {error}") from None
+    return done.stdout
+
+
+def claude_argv(brief, model, effort=None, prompt=None, permission_mode=None, settings=True,
+                servers=None):
     argv = ["claude", "--model", model]
     if effort:
         argv += ["--effort", effort]
+    if servers:
+        # --mcp-config takes several values, so the flag after it ends the list.
+        argv += ["--mcp-config", servers, "--strict-mcp-config"]
     file = Path.home() / ".claude" / "worker-settings.json"
     if settings and file.is_file():
         argv += ["--settings", str(file)]

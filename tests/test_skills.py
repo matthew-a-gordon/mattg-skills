@@ -1,9 +1,16 @@
 import re
+import sys
 import unittest
 
 from support import BIN, ROOT
 
+sys.path.insert(0, str(ROOT / "lib"))
+
+from spec_factory import verify  # noqa: E402
+
 SKILLS = ROOT / "skills"
+BUILDER = SKILLS / "implement-spec-run" / "brief.md"
+REVIEWER = SKILLS / "implement-spec-run" / "review-brief.md"
 DOCUMENTS = sorted([*SKILLS.rglob("*.md"), *(ROOT / "docs").glob("*.md"), ROOT / "README.md"])
 
 
@@ -34,8 +41,24 @@ class Skills(unittest.TestCase):
                 with self.subTest(f"{path.parent.name}: {name}"):
                     self.assertTrue((ROOT / name).exists())
 
-    def test_the_brief_has_placeholders_that_launch_refuses(self):
-        self.assertIn("[[FILL", (SKILLS / "implement-spec-run" / "brief.md").read_text())
+    def test_each_brief_has_placeholders_that_launch_refuses(self):
+        for brief in (BUILDER, REVIEWER):
+            with self.subTest(brief.name):
+                self.assertIn("[[FILL", brief.read_text())
+
+    def test_the_two_briefs_ask_for_the_lines_the_checks_read_between_them(self):
+        built, reviewed = BUILDER.read_text(), REVIEWER.read_text()
+        self.assertEqual(verify.MUTATION.findall(built), ["red"])
+        self.assertTrue(verify.CODE_REVIEW.findall(reviewed))
+        self.assertEqual(verify.CODE_REVIEW.findall(built), [], "the builder does not review")
+
+    def test_both_briefs_carry_the_same_search_rules(self):
+        def section(path):
+            found = re.search(r"(?ms)^## Finding things\n(.*?)(?=^## |\Z)", path.read_text())
+            self.assertIsNotNone(found, path.name)
+            return found[1].strip()
+        self.assertIn("Explore", section(BUILDER))
+        self.assertEqual(section(BUILDER), section(REVIEWER))
 
 
 if __name__ == "__main__":

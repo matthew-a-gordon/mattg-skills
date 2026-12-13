@@ -5,8 +5,10 @@ Herdr app, one git worktree per worker. Its commands launch, gate, verify and me
 work. A person merges every pull request.
 
 A coordinator session reads the spec and its tickets, shows you a plan, and starts a worker for
-each ticket whose blockers are done. Each worker builds its ticket test-first. The coordinator
-lands only what the checks pass, on one integration branch, and opens one pull request.
+each ticket whose blockers are done. Each worker builds its ticket test-first and stops at its
+commit. A ticket that touches something sensitive is reviewed and fixed by a second session with a
+fresh context. The coordinator lands only what the checks pass, on one integration branch, reviews
+the whole spec, and opens one pull request.
 
 ## Requirements
 
@@ -52,8 +54,28 @@ Workers can start with fewer plugins and connectors than your own sessions. Copy
 |---|---|
 | A whole spec as one pull request | `spec-factory:implement-spec-run` |
 | Several tickets as their own pull requests | `spec-factory:orchestrate-tickets` |
+| The low-risk backlog, without a plan approval | `/spec-factory:backlog-sweep` |
 | Workers in Herdr, for anything else | `spec-factory:herdr-orchestrate` |
 | A new repository's config | `/spec-factory:repo-setup` |
+
+### The backlog lane
+
+`/spec-factory:backlog-sweep sort` proposes the `risk:low` and `verify:easy` labels for your open
+issues. `/spec-factory:backlog-sweep 3` then builds up to three of them, one pull request each. A
+ticket that fails a check, or turns out to touch something sensitive, is parked with no pull
+request.
+
+To run it nightly, start it in a Herdr terminal from your own scheduler, such as cron, on the
+machine that runs Herdr. A cloud schedule cannot reach Herdr. Run the sweep by hand first. A
+crontab line, with your own login shell:
+
+```sh
+0 1 * * * /bin/zsh -lic 'hc run --bg --cwd <repo> -- /bin/zsh -lic "claude --model sonnet --permission-mode auto \"/spec-factory:backlog-sweep 3\""'
+```
+
+Both shells are needed. The first finds `hc`, and the second finds `claude`, which Herdr on its
+own may not. The session stays open when the sweep finishes, so close it and its workers when you
+have merged.
 
 ## Commands
 

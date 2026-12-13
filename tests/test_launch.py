@@ -153,6 +153,36 @@ class Launch(unittest.TestCase):
                 self.assertIsNone(self.hc_run())
                 self.assertFalse(self.dir.exists())
 
+    def add_stack(self, mcp_config=True):
+        r = self.run_
+        line = 'mcp_config = ".claude/mcp-db.json"\n' if mcp_config else ""
+        r.set_config(CONFIG + '\n[stacks.db]\nrunning = "true"\n' + line)
+        r.commit(r.main, ".claude/mcp-db.json", '{"mcpServers": {"db": {"command": "db-mcp"}}}',
+                 "chore: servers")
+        r.publish_main()
+
+    def test_a_stack_worker_gets_only_the_servers_the_stack_names(self):
+        self.add_stack()
+        done = self.launch("--stack", "db", "--prompt", "go")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        argv = self.claude_argv()
+        at = argv.index("--mcp-config")
+        self.assertIn("db-mcp", argv[at + 1])
+        # --mcp-config takes several values, so a flag has to end it before the prompt.
+        self.assertEqual(argv[at + 2], "--strict-mcp-config")
+
+    def test_a_stack_with_no_server_list_leaves_the_servers_alone(self):
+        self.add_stack(mcp_config=False)
+        self.assertEqual(self.launch("--stack", "db").returncode, 0)
+        self.assertNotIn("--strict-mcp-config", self.claude_argv())
+
+    def test_an_unknown_stack_or_a_missing_server_file_starts_nothing(self):
+        self.assertEqual(self.launch("--stack", "nope").returncode, 2)
+        self.run_.set_config(CONFIG + '\n[stacks.db]\nrunning = "true"\nmcp_config = "gone.json"\n')
+        done = self.launch("--stack", "db")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIsNone(self.hc_run())
+
     def test_a_live_terminal_with_the_same_name_is_refused(self):
         (self.run_.stubs / "hc-ls.json").write_text(json.dumps([{"name": "ticket-3"}]))
         self.assertEqual(self.launch().returncode, 2)

@@ -14,13 +14,14 @@ pass its *Detect* check.
 ## 1. Build the task graph
 
 Read the spec and its sub-issues. For every ticket record its blocked-by edges, stack flag, model
-tier and effort, as `rules.md` says under *Reading the tickets*. Done when every ticket has all
-four and the frontier (tickets with no open blocker) is known.
+tier, effort and size, as `rules.md` says under *Reading the tickets*. Done when every ticket has
+all five and the frontier (tickets with no open blocker) is known.
 
 ## 2. Show the plan
 
 Print one table: ticket, edges, stack, model, effort, and the integration branch name
-`feat/<spec-slug>`. Wait for the human's approval before creating anything.
+`feat/<spec-slug>`. Under it, list each ticket you propose to split, with its parts, and say how
+many workers run at once. Wait for the human's approval before creating anything.
 
 ## 3. Create the integration branch
 
@@ -48,7 +49,9 @@ that. Done when every frontier worker's launch exited 0.
 Wait as `herdr-orchestrate` says. A worker is settled when its agent is `idle` or `done` and its
 final message carries the report the brief asks for.
 
-For each settled worker, one call:
+For each settled builder, one call. A routine ticket lands on it. One that needs a review of its
+own fails it, and you start the review as `rules.md` says under *Review and fix*, then call again.
+`--stack` and `--total` add up the times of every session on the ticket:
 
 ```sh
 factory-merge <integration-worktree> <worker-worktree> <N> --model <tier> \
@@ -58,8 +61,8 @@ factory-merge <integration-worktree> <worker-worktree> <N> --model <tier> \
 | Exit | Meaning | Do |
 |---|---|---|
 | 0 | Landed and recorded | Dispatch every ticket whose blockers have now all landed, from the new tip |
-| 1 | A check failed | Send each FAIL line to the worker. For the sensitive-diff line, start the *Review worker* in `rules.md` and pass `--review` |
-| 3 | The worker moved, or no longer fast-forwards | Wait for it to settle, or have it merge the integration tip, rerun its tests, run the gate and report again |
+| 1 | A check failed | A missing `Code-review:` line starts a review. Send other FAIL lines to the review session, or to the builder when there is none |
+| 3 | The worker moved, or no longer fast-forwards | Wait for it to settle, or have the ticket's last session merge the integration tip, rerun the tests, run the gate and report again |
 | 4 | The integration worktree is not usable | Fix that before anything else lands |
 | 5 | The push failed | The branch is back where it was. Fix the cause and run it again |
 
@@ -72,8 +75,9 @@ ticket has landed or has a named blocker commented on its issue.
    `--prompt` to merge `origin/<default>`, and land it with `-` for the issue.
 2. In the integration worktree, run `factory-gate` (its diff is the whole spec) and any lanes the
    repo's rules add for a whole change.
-3. Run `/mattpocock-skills:code-review` against `origin/<default>`. Run it on a sensitive-tier
-   worker when the whole diff is sensitive.
+3. Run `/mattpocock-skills:code-review` against `origin/<default>`. This is the only review a
+   routine ticket gets. Run it on a sensitive-tier worker when the diff touches anything
+   sensitive.
 4. Send every in-scope finding to one fix worker, `spec-<spec>-fix` on `feat/<spec-slug>-fix`, with
    no `--prompt`. Land it with `-`, then run the gate again.
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """factory-launch <name> --branch <branch> --base <ref> --model <tier> --brief <file>
-    [--effort <level>] [--prompt <text>] [--permission-mode <mode>] [--no-worker-settings]
+    [--effort <level>] [--prompt <text>] [--permission-mode <mode>] [--stack <name>]
+    [--no-worker-settings]
 
 Make the worker's worktree from <ref> in the Herdr app's checkout directory, copy and set up
 what the repo's config lists, start Claude in a new space, and wait for its first turn.
 `--prompt` is typed input, such as `/mattpocock-skills:implement #12`, and the brief then goes
-into the system prompt. Without it the brief is the launch prompt. Prints one JSON line with the
+into the system prompt. Without it the brief is the launch prompt. `--stack` limits the worker's
+MCP servers to the ones that stack's `mcp_config` names. Prints one JSON line with the
 terminal address. Exit status: 2 refused, 3 a person must answer a prompt, 4 the worktree is not
 ready, 5 the worker did not start, 6 no turn was reported.
 
@@ -33,6 +35,7 @@ def command():
     parser.add_argument("--effort")
     parser.add_argument("--prompt")
     parser.add_argument("--permission-mode")
+    parser.add_argument("--stack")
     parser.add_argument("--no-worker-settings", action="store_true")
     args = parser.parse_args()
 
@@ -41,7 +44,8 @@ def command():
     terminals = launch.preflight(args.name)
     argv = launch.claude_argv(
         launch.read_brief(args.brief), args.model, effort=args.effort, prompt=args.prompt,
-        permission_mode=args.permission_mode, settings=not args.no_worker_settings)
+        permission_mode=args.permission_mode, settings=not args.no_worker_settings,
+        servers=launch.stack_servers(repo, settings, args.stack))
     directory = launch.worktrees_root() / repo.name / args.branch.replace("/", "-")
     launch.require_free(directory, terminals)
     launch.add_worktree(repo, directory, args.branch, args.base)

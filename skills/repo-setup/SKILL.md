@@ -17,7 +17,8 @@ Find, from the files and CI workflows, not from memory:
 - the commands a change must pass, and which run only for some paths
 - what a fresh worktree needs: untracked files to copy, dependencies to install
 - the sensitive areas: auth, tenancy, data migrations, money, anything a mistake cannot undo
-- local services that only one worktree can use at a time
+- local services that only one worktree can use at a time, and the MCP servers that work on each
+  needs
 - whether pushing a branch deploys or bills anything
 - orchestration skills, scripts and rules the repo already has
 
@@ -36,7 +37,10 @@ risky work land unreviewed, so ask about each area you are unsure of. Wait for t
 - `docs/agents/orchestration.md`: only the rules this repo alone has. The shared process is the
   plugin's.
 - `CLAUDE.md`: one line saying commit subjects and PR titles are Conventional Commits. The plugin's
-  skills load only when invoked, and ordinary sessions need the rule too.
+  skills load only when invoked, and ordinary sessions need the rule too. Where it asks for design
+  approval on each ticket, propose that approving a spec and its test seams covers its tickets,
+  that the backlog lane needs none, and that architecture and schema changes keep their own.
+- `IMPOSSIBLE.md`, if the human wants it: tasks agents failed at, to try again on a newer model.
 - `.claude/settings.json`: merge in `templates/claude-settings.json`, so a teammate is offered the
   plugin. Each person still installs it once.
 - `.github/dependabot.yml`, from `templates/dependabot.yml`, if the human wants it.
@@ -46,7 +50,8 @@ only on the human's word, in the same PR.
 
 ## 4. Finish
 
-Create the label the workers use: `gh label create has-followups`. Open the PR. After the human
+Create the label the workers use: `gh label create has-followups`. When the human wants the
+backlog lane, also create `risk:low` and `verify:easy`. Open the PR. After the human
 merges it, the next run reads the config from the default branch.
 
 Tell the human that `${CLAUDE_PLUGIN_ROOT}/templates/worker-settings.json` is a starting point for

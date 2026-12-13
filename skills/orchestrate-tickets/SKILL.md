@@ -21,14 +21,15 @@ Group two or more tickets into one PR only when all of these hold:
   accepted or reverted alone.
 - Together they stay under about 400 changed lines and 10 files.
 
-Everything else gets its own PR. Done when every ticket has edges, a stack flag, a tier and a
-group.
+Everything else gets its own PR. Done when every ticket has edges, a stack flag, a tier, a size
+and a group.
 
 ## 2. Show the plan
 
 Print one table: ticket, edges, stack, model, effort, PR group. Give the reason for every group of
 two or more, and for each ticket left alone that shares a file with another. Flag a PR certain to
-conflict, such as two that regenerate one file. Wait for the human's approval.
+conflict, such as two that regenerate one file. List each ticket you propose to split, with its
+parts, and say how many workers run at once. Wait for the human's approval.
 
 ## 3. Launch
 
@@ -39,8 +40,8 @@ For each ready ticket, fill in [`brief.md`](../implement-spec-run/brief.md) with
 - **Its own PR:** branch `fix/<N>-<slug>`, `feat/<slug>` or `chore/<slug>`, base `origin/<default>`.
 - **A group:** one branch for the group. The first worker takes base `origin/<default>`. Each later
   one starts after the one before has passed step 5, with the same branch as both `--branch` and
-  `--base`, which reuses the worktree. Only the last worker pushes and opens the PR, with a
-  `Closes #N` line for every ticket.
+  `--base`, which reuses the worktree. Only the last ticket's review session pushes and opens the
+  PR, with a `Closes #N` line for every ticket.
 
 Done when every ready worker's launch exited 0.
 
@@ -49,19 +50,23 @@ Done when every ready worker's launch exited 0.
 Wait as `herdr-orchestrate` says. A `blocked` worker, or an `idle` one whose last message is a
 question, is answered as `rules.md` says.
 
-## 5. Verify each settled worker
+## 5. Review and verify each ticket
+
+When a builder settles, start its review as `rules.md` says under *Review and fix*. When the review
+session settles, verify:
 
 ```sh
 factory-verify <worktree> <N> --model <tier> [--group] [--review <url>]
 ```
 
-`--group` is for a worker that is not the last on its branch. Send each FAIL line back to the
-worker, so files change only through workers. For the sensitive-diff line, start the *Review
-worker* in `rules.md`. Read the issue comment yourself for what the command cannot judge: whether
-the review found nothing open, and whether each claim has a check behind it.
+`--group` is for a ticket that is not the last on its branch. Send each FAIL line to the review
+session, so files change only through workers. For the sensitive-diff line, see *Review and fix*
+in `rules.md`. Read the issue comments yourself for what the command cannot judge: whether the
+review found nothing open, and whether each claim has a check behind it.
 
-After each worker of a group, check `git diff --stat origin/<default>...HEAD` against the size
-limit. A group past it splits there: the remaining tickets get their own branch.
+After each ticket of a group, check `git diff --stat origin/<default>...HEAD` against the size
+limit. A group past it splits there: its review session pushes and opens the PR, and the remaining
+tickets get their own branch.
 
 Done when every ticket has a passing verify or a named blocker.
 
