@@ -33,7 +33,7 @@ calls for.
 
 A diff that matches any rule gets a review of its own. It also needs a worker that ran on `model`,
 or a code review on `model` passed to `factory-verify` as `--review <url>`. A change to
-`.claude/factory.toml` always counts.
+`.claude/factory.toml`, or to a file a stack's `mcp_config` names, always counts.
 
 | Key | Type | Meaning |
 |---|---|---|

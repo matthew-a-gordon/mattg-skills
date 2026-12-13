@@ -160,8 +160,11 @@ def parse(text):
             "down": _string(entry.get("down", "stop it"), f"stacks.{name}.down"),
         }
         if "mcp_config" in entry:
-            config.stacks[name]["mcp_config"] = _string(entry["mcp_config"],
-                                                        f"stacks.{name}.mcp_config")
+            path = _string(entry["mcp_config"], f"stacks.{name}.mcp_config")
+            config.stacks[name]["mcp_config"] = path
+            # It names commands a worker's session starts, so a change to it is a change to the
+            # rules.
+            config.sensitive_paths.append(compile_glob(path))
     return config
 
 

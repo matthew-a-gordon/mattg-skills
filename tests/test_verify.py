@@ -166,6 +166,18 @@ paths = ["db/**"]
         self.assert_fails(done, self.MISSING)
 
 
+class StackServerList(Case):
+    config = CONFIG + """
+[stacks.db]
+running = "true"
+mcp_config = "tools/servers.json"
+"""
+
+    def test_a_change_to_it_is_sensitive(self):
+        self.run_.commit(self.run_.worker, "tools/servers.json", "{}\n", "feat: servers")
+        self.assert_fails(self.verify(), "the diff is sensitive and the worker ran on 'sonnet'")
+
+
 class RepoEvidence(Case):
     config = CONFIG + """
 [[evidence]]
