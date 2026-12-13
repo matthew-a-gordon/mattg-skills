@@ -71,6 +71,15 @@ class Stack(unittest.TestCase):
         self.stack("drop", "a")
         self.assertIn("1. b", self.stack("status").stdout)
 
+    def test_clones_with_different_url_forms_share_one_queue(self):
+        r = self.run_
+        for url, name in [("https://github.com/acme/widgets.git", "a"),
+                          ("git@github.com:acme/widgets.git", "b"),
+                          ("ssh://git@GitHub.com/acme/widgets/", "c")]:
+            r.git(r.main, "remote", "set-url", "origin", url)
+            self.stack("join", name)
+        self.assertIn("3. c", self.stack("status").stdout)
+
     def test_an_unknown_stack_is_a_usage_error(self):
         self.assertEqual(self.stack("-s", "prod", "join", "a").returncode, 2)
 

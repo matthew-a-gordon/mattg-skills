@@ -119,6 +119,24 @@ class Launch(unittest.TestCase):
         done = self.launch()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_a_worktree_with_a_busy_worker_is_not_given_a_second_one(self):
+        self.launch()
+        (self.run_.stubs / "hc.calls").unlink()
+        for status in ["working", "blocked"]:
+            with self.subTest(status):
+                (self.run_.stubs / "hc-ls.json").write_text(json.dumps(
+                    [{"name": "ticket-3", "cwd": str(self.dir), "state": "live", "status": status}]))
+                done = self.launch(name="review-3")
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIsNone(self.hc_run())
+
+    def test_a_settled_worker_does_not_hold_its_worktree(self):
+        self.launch()
+        (self.run_.stubs / "hc-ls.json").write_text(json.dumps(
+            [{"name": "ticket-3", "cwd": str(self.dir), "state": "live", "status": "done"}]))
+        done = self.launch(name="review-3")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_refusals_before_anything_is_created(self):
         unfilled = self.run_.root / "unfilled.md"
         unfilled.write_text("Ticket [[FILL: number]].\n")

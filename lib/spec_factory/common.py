@@ -28,10 +28,12 @@ def git(cwd, *args, check=True):
 
 
 def require_worktree(path):
+    """The root of the worktree holding `path`: a check run lower down would see less."""
     path = Path(path)
-    if not path.is_dir() or git(path, "rev-parse", "--git-dir", check=False).returncode != 0:
+    top = git(path, "rev-parse", "--show-toplevel", check=False) if path.is_dir() else None
+    if top is None or top.returncode != 0:
         raise Refusal(2, f"worktree {path} does not exist")
-    return path.resolve()
+    return Path(top.stdout.strip()).resolve()
 
 
 def common_dir(cwd):

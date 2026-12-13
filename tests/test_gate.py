@@ -23,7 +23,9 @@ class Gate(unittest.TestCase):
         path = self.run_.main / ".git" / "factory" / "gate" / f"{sha}.jsonl"
         if not path.exists():
             return []
-        return [json.loads(line) for line in path.read_text().splitlines()]
+        lines = [json.loads(line) for line in path.read_text().splitlines()]
+        # The last record of a command is the one that counts.
+        return list({line["command"]: line for line in lines}.values())
 
     def test_it_records_each_command_with_its_exit_code_and_commit(self):
         done = self.run_.gate(self.run_.worker, "feat/spec")
@@ -46,6 +48,30 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.records(self.run_.worker)[-1]["exit"], 1)
         self.assertIn("FAIL", done.stdout)
 
+    def test_it_checks_the_whole_worktree_when_run_from_a_subdirectory(self):
+        self.run_.set_config('[gate]\ncommands = ["! git grep -q FORBIDDEN -- ."]\n')
+        self.run_.commit(self.run_.worker, "root.txt", "FORBIDDEN\n", "chore: add")
+        done = self.run_.run("factory-gate", self.run_.worker / "src", "--base", "feat/spec")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_a_later_failing_run_replaces_an_earlier_pass(self):
+        flag = self.run_.root / "fail-now"
+        self.run_.set_config(
+            f'[gate]\ncommands = ["test ! -e \'{flag}\' || {{ echo x > junk; false; }}"]\n')
+        self.assertEqual(self.run_.gate(self.run_.worker, "feat/spec").returncode, 0)
+        flag.write_text("x")
+        self.assertEqual(self.run_.gate(self.run_.worker, "feat/spec").returncode, 1)
+        self.assertNotEqual(self.records(self.run_.worker)[-1]["exit"], 0)
+
+    def test_an_interrupted_run_does_not_leave_the_earlier_pass_standing(self):
+        flag = self.run_.root / "die-now"
+        self.run_.set_config(
+            f'[gate]\ncommands = ["test ! -e \'{flag}\' || kill -KILL $PPID"]\n')
+        self.run_.gate(self.run_.worker, "feat/spec")
+        flag.write_text("x")
+        self.run_.gate(self.run_.worker, "feat/spec")
+        self.assertIsNone(self.records(self.run_.worker)[-1]["exit"])
+
     def test_it_refuses_a_dirty_tree(self):
         (self.run_.worker / "stray").write_text("x")
         done = self.run_.gate(self.run_.worker, "feat/spec")
@@ -56,7 +82,7 @@ class Gate(unittest.TestCase):
         self.run_.set_config('[gate]\ncommands = ["echo x >> README.md"]\n')
         done = self.run_.gate(self.run_.worker, "feat/spec")
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertEqual(self.records(self.run_.worker), [])
+        self.assertNotIn(0, [r["exit"] for r in self.records(self.run_.worker)])
 
     def test_origin_head_pointing_at_a_local_branch_is_ignored(self):
         self.run_.commit(self.run_.worker, ".claude/factory.toml",

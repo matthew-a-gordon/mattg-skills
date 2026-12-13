@@ -38,11 +38,12 @@ def command():
 
     repo = launch.main_checkout(common.require_worktree("."))
     settings = config.load(repo)
-    launch.preflight(args.name)
+    terminals = launch.preflight(args.name)
     argv = launch.claude_argv(
         launch.read_brief(args.brief), args.model, effort=args.effort, prompt=args.prompt,
         permission_mode=args.permission_mode, settings=not args.no_worker_settings)
     directory = launch.worktrees_root() / repo.name / args.branch.replace("/", "-")
+    launch.require_free(directory, terminals)
     launch.add_worktree(repo, directory, args.branch, args.base)
     launch.prepare(repo, directory, settings)
     address, space = launch.start(args.name, directory, argv)

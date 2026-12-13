@@ -34,7 +34,9 @@ the last lines of a failure reach the session.
 
 Why a script: a record proves a command passed on this commit. A comment saying so does not.
 
-It refuses a dirty tree, and records nothing for a command that moves `HEAD` or changes the tree.
+It runs from the worktree's root wherever it is called. It refuses a dirty tree. A command that
+moves `HEAD` or changes the tree does not pass, and a run that is killed leaves no earlier pass
+standing.
 
 ## `factory-verify`
 
@@ -42,6 +44,10 @@ Checks a worker's tree, commits, gate records, issue comments, sensitive paths a
 and prints one `PASS`, `FAIL` or `NOTE` line for each.
 
 Why a script: the coordinator must not take a worker's word, and the checks must not vary.
+
+It reads two lines from the worker's issue comments, `Code-review: <result>` and
+`Mutation-result: red` or `survived`. Prose that mentions a review or a failure does not count, and
+the last mutation result is the one that counts.
 
 ## `factory-merge`
 

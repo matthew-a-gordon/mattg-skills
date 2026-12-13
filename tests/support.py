@@ -25,9 +25,10 @@ AFTER_FIRST_COMMIT = "2026-03-02T13:00:00Z"
 
 GOOD_NOTES = "\n".join(
     [
-        "/code-review against feat/spec: no findings.",
+        "Code-review: no findings against feat/spec.",
+        "Mutation-result: red",
         "",
-        "Named mutation: drop the guard. The unit test went red (1 failed), then it was restored.",
+        "Dropped the guard, one unit test failed, then it was restored.",
     ]
 )
 
@@ -231,12 +232,13 @@ else:
         self.issue["labels"] = [{"name": label} for label in labels]
         self._write_issue()
 
-    def set_pr(self, body=None, head=None, state="OPEN"):
+    def set_pr(self, body=None, head=None, state="OPEN", base="main"):
         path = self.stubs / "pr.json"
         if body is None:
             path.unlink(missing_ok=True)
         else:
-            path.write_text(json.dumps({"body": body, "headRefOid": head, "state": state}))
+            path.write_text(json.dumps(
+                {"body": body, "headRefOid": head, "state": state, "baseRefName": base}))
 
     def on_first_gh_call(self, script):
         (self.stubs / "on-gh").write_text(script)

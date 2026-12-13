@@ -61,7 +61,8 @@ inside one path segment and `**` crosses them.
 
 ## `[[evidence]]`
 
-Every worker's issue comments must show a code review result and a named mutation that failed.
+Every worker's issue comments must carry a `Code-review: <result>` line and a
+`Mutation-result: red` line.
 Each `[[evidence]]` table adds one more requirement.
 
 | Key | Type | Meaning |

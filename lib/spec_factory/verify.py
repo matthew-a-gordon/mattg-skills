@@ -14,9 +14,11 @@ CLOSING = re.compile(
     r"([\w.-]+/[\w.-]+)?(#|GH-|https://github\.com/\S+/issues/)\d+",
     re.IGNORECASE,
 )
-CODE_REVIEW = re.compile(r"code[- ]review", re.IGNORECASE)
-MUTATION = re.compile(r"mutation", re.IGNORECASE)
-RED = re.compile(r"\bred\b|fail", re.IGNORECASE)
+# The result lines the brief asks for, plain or as a list item, quote or bold text. Prose that
+# mentions a review or a failure is not a result.
+CODE_REVIEW = re.compile(r"^[ \t>*_-]*code-review\**[ \t]*:\**[ \t]*(.*\S)", re.IGNORECASE | re.MULTILINE)
+NOT_RUN = re.compile(r"(not (run|done)|skipped)\b", re.IGNORECASE)
+MUTATION = re.compile(r"^[ \t>*_-]*mutation-result\**[ \t]*:\**[ \t]*(\w+)", re.IGNORECASE | re.MULTILINE)
 MARKDOWN = (".md", ".mdx")
 
 
@@ -81,6 +83,11 @@ def verify(worktree, issue, config, default, base=None, model=None, review=None,
                      f"a commit on the branch carries Closes #{issue}",
                      f"no commit since {default} has a 'Closes #{issue}' line")
 
+    if base:
+        ahead = git(worktree, "rev-list", "--count", f"{base}..HEAD").strip()
+        report.check(ahead != "0", f"the branch has commits to land on {base}",
+                     f"the branch has no commit that {base} lacks")
+
     changed = changed_files(worktree, against)
     head = git(worktree, "rev-parse", "HEAD").strip()
 
@@ -102,7 +109,7 @@ def verify(worktree, issue, config, default, base=None, model=None, review=None,
         _evidence(report, worktree, issue, config, own, changed)
     _tier(report, worktree, config, against, changed, model, review)
     if base is None and not group:
-        _pull_request(report, worktree, issue, head)
+        _pull_request(report, worktree, issue, head, default.partition("/")[2])
     return report
 
 
@@ -139,14 +146,17 @@ def _evidence(report, worktree, issue, config, own, changed):
                     "commit")
         return
     bodies = [comment["body"] for comment in mine]
-    report.check(any(CODE_REVIEW.search(body) for body in bodies),
+    reviews = [result for body in bodies for result in CODE_REVIEW.findall(body)]
+    report.check(reviews and not NOT_RUN.match(reviews[-1]),
                  "the notes show the code review result",
-                 "the notes never show the code review result")
-    red = [c for c in mine if MUTATION.search(c["body"]) and RED.search(c["body"])]
-    report.check(red, "the notes name the mutation and its failing run",
-                 "the notes do not show the named mutation failing")
-    if red and red[-1].get("url"):
-        report.evidence = red[-1]["url"]
+                 "the notes have no 'Code-review:' line with a result")
+    results = [(word.lower(), comment) for comment in mine
+               for word in MUTATION.findall(comment["body"])]
+    red = bool(results) and results[-1][0] == "red"
+    report.check(red, "the notes show the mutation turning a test red",
+                 "the notes have no 'Mutation-result: red' line")
+    if red and results[-1][1].get("url"):
+        report.evidence = results[-1][1]["url"]
         report.note(f"evidence comment {report.evidence}")
 
     for rule in config.evidence:
@@ -206,16 +216,19 @@ def _tier(report, worktree, config, against, changed, model, review):
                     f"{wanted} code review worker ({' '.join(sensitive[:3])})")
 
 
-def _pull_request(report, worktree, issue, head):
+def _pull_request(report, worktree, issue, head, default_branch):
     """What merges must be what was verified."""
     branch = git(worktree, "branch", "--show-current").strip()
-    pr = _gh(worktree, "pr", "view", branch, "--json", "body,headRefOid,state")
+    pr = _gh(worktree, "pr", "view", branch, "--json", "body,headRefOid,state,baseRefName")
     if pr is None:
         report.fail(f"no PR for {branch}: push it and open one")
         return
     if pr.get("state", "OPEN") != "OPEN":
         report.fail(f"the PR for {branch} is {pr['state']}")
         return
+    target = pr.get("baseRefName")
+    report.check(target == default_branch, f"the PR for {branch} targets {default_branch}",
+                 f"the PR for {branch} targets {target}, not {default_branch}")
     report.check(f"Closes #{issue}" in pr["body"].splitlines(),
                  f"the PR body for {branch} carries Closes #{issue}",
                  f"the PR body for {branch} has no 'Closes #{issue}' line")

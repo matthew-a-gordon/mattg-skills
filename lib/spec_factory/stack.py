@@ -7,6 +7,7 @@ every worktree and clone of a repo reads the same one.
 import fcntl
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import time
@@ -17,13 +18,22 @@ from pathlib import Path
 from .common import Refusal, common_dir, git
 
 
+def _repo_key(url):
+    """`host/owner/repo` for any form of a remote URL; a local path stays a path."""
+    url = url.rstrip("/").removesuffix(".git")
+    remote = (re.fullmatch(r"[a-z+]+://(?:[^@/]*@)?([^/:]+)(?::\d+)?/(.*)", url)
+              or re.fullmatch(r"(?:[^@/]*@)?([^/:]{2,}):(.*)", url))
+    if not remote:
+        return url
+    return f"{remote[1]}/{remote[2].strip('/')}".lower()
+
+
 class Lease:
     def __init__(self, cwd, name, stack):
         self.cwd, self.name, self.stack = cwd, name, stack
         origin = git(cwd, "remote", "get-url", "origin", check=False)
-        key = origin.stdout.strip() if origin.returncode == 0 else str(common_dir(cwd))
-        key = key.removesuffix("/").removesuffix(".git")
-        label = key.rsplit("/", 1)[-1].rsplit(":", 1)[-1]
+        key = _repo_key(origin.stdout.strip()) if origin.returncode == 0 else str(common_dir(cwd))
+        label = key.rsplit("/", 1)[-1]
         state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
         self.dir = (state / "spec-factory" / "stack" /
                     f"{label}-{hashlib.sha256(key.encode()).hexdigest()[:8]}")

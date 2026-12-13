@@ -52,9 +52,18 @@ def preflight(name):
     if not NAME.fullmatch(name) or re.fullmatch(r"t\d+", name):
         raise Refusal(2, f"'{name}' is not a worker name: 1 to 32 of a-z 0-9 - _, and not shaped "
                          "like a terminal address")
-    listing = _hc("ls", "--json")
-    if any(terminal.get("name") == name for terminal in listing.get("terminals", [])):
+    terminals = _hc("ls", "--json").get("terminals", [])
+    if any(terminal.get("name") == name for terminal in terminals):
         raise Refusal(2, f"a live terminal is already named {name}")
+    return terminals
+
+
+def require_free(directory, terminals):
+    """Two sessions editing one worktree would mix their changes."""
+    for terminal in terminals:
+        if terminal.get("cwd") == str(directory) and terminal.get("status") in ("working", "blocked"):
+            raise Refusal(2, f"{terminal.get('name') or terminal.get('address')} is "
+                             f"{terminal['status']} in {directory}: wait for it to settle")
 
 
 def worktrees_root():

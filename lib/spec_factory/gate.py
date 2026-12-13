@@ -30,6 +30,13 @@ def records(worktree, commit):
     return {line["command"]: line for line in lines}
 
 
+def _record(path, command, commit, exit_code, seconds=None):
+    record = {"command": command, "exit": exit_code, "commit": commit, "seconds": seconds,
+              "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    with open(path, "a") as out:
+        out.write(json.dumps(record) + "\n")
+
+
 def run(worktree, against, config):
     """Run every command the diff calls for. Return 0 when all of them pass."""
     dirty = dirty_files(worktree, config.ignore_dirty)
@@ -45,6 +52,8 @@ def run(worktree, against, config):
     commands = required_commands(config, changed_files(worktree, against))
     for number, command in enumerate(commands, 1):
         log = logs / f"{commit[:12]}-{number}.log"
+        # Written before the command runs, so a killed run leaves no earlier pass standing.
+        _record(path, command, commit, None)
         started = time.monotonic()
         with open(log, "w") as out:
             exit_code = subprocess.run(["bash", "-c", command], cwd=worktree, stdin=subprocess.DEVNULL,
@@ -53,13 +62,10 @@ def run(worktree, against, config):
 
         if git(worktree, "rev-parse", "HEAD").strip() != commit or dirty_files(
                 worktree, config.ignore_dirty):
-            print(f"FAIL `{command}` moved HEAD or changed the tree, so nothing was recorded for "
-                  f"it. Commit the change or ignore the output, then run the gate again.")
+            print(f"FAIL `{command}` moved HEAD or changed the tree, so it did not pass. Commit "
+                  f"the change or ignore the output, then run the gate again.")
             return 1
-        record = {"command": command, "exit": exit_code, "commit": commit, "seconds": seconds,
-                  "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-        with open(path, "a") as out:
-            out.write(json.dumps(record) + "\n")
+        _record(path, command, commit, exit_code, seconds)
 
         word = "PASS" if exit_code == 0 else "FAIL"
         print(f"{word} `{command}` exit {exit_code} in {seconds}s, log {log}", flush=True)

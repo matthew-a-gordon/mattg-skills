@@ -71,17 +71,29 @@ class Evidence(Case):
                 self.assert_fails(self.verify(), "issue 7 has no comment from this gh account")
 
     def test_notes_without_a_code_review_fail(self):
-        self.run_.set_comments(comment("Named mutation: the test went red."))
-        self.assert_fails(self.verify(), "the notes never show the code review result")
+        self.run_.set_comments(comment("Mutation-result: red"))
+        self.assert_fails(self.verify(), "the notes have no 'Code-review:' line")
 
-    def test_the_mutation_and_its_failure_must_share_a_comment(self):
-        self.run_.set_comments(comment("code review: clean. Named mutation: drop the guard."),
-                               comment("The suite failed once on a typo."))
-        self.assert_fails(self.verify(), "the notes do not show the named mutation failing")
+    def test_prose_about_a_review_or_a_failure_is_not_a_result(self):
+        self.run_.set_comments(comment(
+            "Code review: not run. Mutation: dropped the guard. No test failed, 0 failed."))
+        self.assert_fails(self.verify(), "the notes have no 'Code-review:' line")
+        self.assert_fails(self.verify(), "the notes have no 'Mutation-result: red' line")
+
+    def test_a_review_that_was_skipped_fails(self):
+        self.run_.set_comments(comment("Code-review: not run\nMutation-result: red"))
+        self.assert_fails(self.verify(), "the notes have no 'Code-review:' line")
+
+    def test_a_surviving_mutation_fails_until_a_later_result_is_red(self):
+        survived = comment("Code-review: clean\nMutation-result: survived")
+        self.run_.set_comments(survived)
+        self.assert_fails(self.verify(), "the notes have no 'Mutation-result: red' line")
+        self.run_.set_comments(survived, comment("**Mutation-result:** red"))
+        self.assert_passes(self.verify())
 
     def test_evidence_may_span_two_comments(self):
-        self.run_.set_comments(comment("/code-review: no findings."),
-                               comment("Named mutation: drop the guard, the test went red."))
+        self.run_.set_comments(comment("- Code-review: no findings."),
+                               comment("- Mutation-result: red, the guard test."))
         self.assert_passes(self.verify())
 
     def test_the_followups_label_is_a_note(self):
@@ -131,6 +143,26 @@ class GateRecords(Case):
     def test_a_comment_claiming_the_gate_passed_does_not_count(self):
         self.run_.set_comments(comment(GOOD_NOTES + "\n`true` passed, exit 0."))
         self.assert_fails(self.verify(gate=False), "no passing gate record")
+
+
+class NothingToLand(Case):
+    def test_a_worker_with_no_commit_of_its_own_fails(self):
+        r = self.run_
+        r.git(r.worker, "reset", "-q", "--hard", "feat/spec")
+        r.gate(r.worker, "feat/spec")
+        done = r.run("factory-verify", r.worker, "-", "--base", "feat/spec", "--model", "sonnet")
+        self.assert_fails(done, "the branch has no commit that feat/spec lacks")
+
+    def test_a_merge_of_the_default_branch_that_fast_forwards_is_something_to_land(self):
+        r = self.run_
+        r.git(r.integration, "reset", "-q", "--hard", "origin/main")
+        r.git(r.worker, "reset", "-q", "--hard", "origin/main")
+        r.commit(r.main, "hotfix.ts", "x\n", f"fix: hotfix\n\nCloses {HASH}4")
+        r.publish_main()
+        r.git(r.worker, "merge", "-q", "origin/main")
+        r.gate(r.worker, "feat/spec")
+        done = r.run("factory-verify", r.worker, "-", "--base", "feat/spec", "--model", "opus")
+        self.assert_passes(done)
 
 
 class Sensitive(Case):
@@ -242,6 +274,11 @@ class TicketWorker(Case):
         self.run_.commit(self.run_.ticket, "src/notes/ticket.ts", "8\n", "fix: later")
         self.run_.set_pr(body=f"{CLOSES_7}\n", head=pushed)
         self.assert_fails(self.verify_ticket(), "the PR for fix/ticket-7 is at .*, not the verified commit")
+
+    def test_a_pr_against_another_branch_fails(self):
+        self.run_.set_pr(body=f"{CLOSES_7}\n", head=self.run_.head(self.run_.ticket),
+                         base="feat/other")
+        self.assert_fails(self.verify_ticket(), "the PR for fix/ticket-7 targets feat/other, not main")
 
     def test_a_group_worker_that_is_not_last_needs_no_pr(self):
         self.run_.set_pr()
