@@ -15,6 +15,8 @@ those live in each repository's config.
 - A ticket shows test-first work, a named mutation that failed and a passing gate.
 - Review follows risk. A sensitive ticket in a spec run gets a review of its own, and every spec is
   reviewed whole before its PR. A ticket with its own PR is always reviewed, except a backlog one.
+  A backlog ticket that turns out sensitive is parked: an unattended run does not review its way
+  past a wrong label.
 - A review is a second session. In the builder's session it would run at its largest context.
 - A ticket is sized to finish under about 150k tokens of context. A larger one is split.
 - A spec lands verified fast-forwards on one integration branch and opens one PR.

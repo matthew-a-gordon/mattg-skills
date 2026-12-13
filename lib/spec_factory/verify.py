@@ -110,7 +110,8 @@ def verify(worktree, issue, config, default, base=None, model=None, review=None,
     if issue is not None:
         # A spec run reviews the whole diff before its PR, so a ticket in it needs a review of its
         # own only when it is sensitive. A ticket with its own PR has no such later review.
-        needs_review = bool(sensitive) or config.review_every_ticket or not (base or routine)
+        needs_review = bool(sensitive) or (
+            not routine and (config.review_every_ticket or not base))
         _evidence(report, worktree, issue, config, own, changed, needs_review)
     _tier(report, config, sensitive, model, review)
     if base is None and not group:

@@ -166,6 +166,17 @@ paths = ["db/**"]
         self.assert_fails(done, self.MISSING)
 
 
+class EveryTicketInTheBacklog(Case):
+    config = CONFIG + "\n[review]\nevery_ticket = true\n"
+
+    def test_a_routine_ticket_still_needs_no_review(self):
+        r = self.run_
+        r.set_comments(comment("Mutation-result: red"))
+        r.gate(r.ticket)
+        done = r.run("factory-verify", r.ticket, "7", "--model", "sonnet", "--routine")
+        self.assert_passes(done)
+
+
 class StackServerList(Case):
     config = CONFIG + """
 [stacks.db]

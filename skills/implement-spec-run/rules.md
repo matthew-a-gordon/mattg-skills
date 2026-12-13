@@ -77,7 +77,7 @@ from a small context. Which tickets get one:
 |---|---|---|
 | In a spec run | Only when `factory-merge` asks: a sensitive diff, or `[review] every_ticket` | `factory-merge` |
 | With its own PR | Always | `factory-verify --group` on the builder, then `factory-verify` |
-| From the backlog lane | Only a diff that turned out sensitive | `factory-verify --routine` |
+| From the backlog lane | Never: a diff that turns out sensitive parks the ticket | `factory-verify --routine` |
 
 A check asks for a review with a FAIL for the missing `Code-review:` line. To start one:
 

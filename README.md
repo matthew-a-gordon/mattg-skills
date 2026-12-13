@@ -61,7 +61,9 @@ Workers can start with fewer plugins and connectors than your own sessions. Copy
 ### The backlog lane
 
 `/spec-factory:backlog-sweep sort` proposes the `risk:low` and `verify:easy` labels for your open
-issues. `/spec-factory:backlog-sweep 3` then builds up to three of them, one pull request each.
+issues. `/spec-factory:backlog-sweep 3` then builds up to three of them, one pull request each. A
+ticket that fails a check, or turns out to touch something sensitive, is parked with no pull
+request.
 
 To run it nightly, start it in a Herdr terminal from your own scheduler, such as cron, on the
 machine that runs Herdr. A cloud schedule cannot reach Herdr. Run it by hand first.
