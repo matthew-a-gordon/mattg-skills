@@ -12,6 +12,38 @@ Check a draft before it is merged with `factory-gate --check-config <file>`.
 An unknown key stops the command. A misspelled table would otherwise switch a rule off without a
 word.
 
+## `[shell]`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `prefix` | list of strings, optional | A program and its arguments, put before every command this file configures |
+
+The commands run with `bash -c`, so they get the tools on the caller's `PATH`. A repository that
+pins its tools names the program that provides them:
+
+```toml
+[shell]
+prefix = ["mise", "exec", "--"]
+```
+
+Each of `gate.commands`, `gate.when`, `worktree.setup`, `verify.commands` and a stack's `running`
+then runs as `mise exec -- bash -c '<command>'`. The whole of a compound command is inside, and a
+gate record still names the command alone.
+
+- The prefix must end where a program name can follow, and must print nothing to standard output:
+  a stack probe would read the line as something running.
+- `worktree.setup` is wrapped too, so it cannot be the step that approves the environment. With
+  direnv, a new worktree is blocked until it is allowed, for example by a `[whitelist]` entry in
+  `direnv.toml`, which also runs any later `.envrc` under that path without asking.
+- The tool manager reads its own files, such as `mise.toml`, from the worktree, not from the
+  default branch. Outside CI and paranoid mode, `mise exec` also trusts the config it loads without
+  asking. To have a change to these files reviewed, list them in `sensitive.paths`.
+- A tool manager that installs missing tools may also rewrite its lockfile. The gate fails a
+  command that changes the tree, so commit an up-to-date lockfile.
+- A prefix program that is not installed stops the gate, setup and verify. A stack then counts as
+  unknown, never as down.
+- A worker's Claude session does not get the prefix. It covers the commands in this file only.
+
 ## `[gate]`
 
 | Key | Type | Meaning |

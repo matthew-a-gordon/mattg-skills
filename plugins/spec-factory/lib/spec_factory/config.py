@@ -25,6 +25,7 @@ class Evidence:
 class Config:
     gate: list
     gate_when: list = field(default_factory=list)
+    shell_prefix: list = field(default_factory=list)
     copy: list = field(default_factory=list)
     setup: list = field(default_factory=list)
     sensitive_paths: list = field(default_factory=list)
@@ -84,7 +85,8 @@ def parse(text):
     except tomllib.TOMLDecodeError as error:
         raise _bad(str(error)) from None
     _table(data, "", {"gate", "worktree", "sensitive", "review", "integration", "verify",
-                      "evidence", "stacks"})
+                      "evidence", "stacks",
+                      "shell"})
 
     gate = _table(data.get("gate", {}), "gate", {"commands", "when"})
     commands = _strings(gate.get("commands", []), "gate.commands")
@@ -97,6 +99,9 @@ def parse(text):
             _globs(entry.get("changed", []), "gate.when.changed"),
             _strings(entry.get("commands", []), "gate.when.commands"),
         ))
+
+    shell = _table(data.get("shell", {}), "shell", {"prefix"})
+    config.shell_prefix = _strings(shell.get("prefix", []), "shell.prefix")
 
     worktree = _table(data.get("worktree", {}), "worktree", {"copy", "setup"})
     config.copy = _strings(worktree.get("copy", []), "worktree.copy")

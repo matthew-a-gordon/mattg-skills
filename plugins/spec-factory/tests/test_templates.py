@@ -24,6 +24,7 @@ class Templates(unittest.TestCase):
             enabled.append(line)
         parsed = config.parse("\n".join(enabled))
         self.assertTrue(parsed.gate_when and parsed.evidence and parsed.stacks and parsed.checks)
+        self.assertTrue(parsed.shell_prefix)
 
 
 if __name__ == "__main__":
