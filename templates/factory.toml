@@ -1,0 +1,45 @@
+# spec-factory's settings for this repository. Reference:
+# https://github.com/matthew-a-gordon/spec-factory/blob/main/docs/config.md
+# The scripts read this file from the default branch, so a change takes effect once it is merged.
+
+[gate]
+# The checks every commit passes. `factory-gate` runs them and records the result.
+commands = ["make check"]
+
+# Checks that run only when the diff touches certain paths.
+# [[gate.when]]
+# changed = ["db/**"]
+# commands = ["make test-db"]
+
+[worktree]
+# Untracked files to copy from the main checkout into each new worktree.
+copy = []
+# Commands that make a new worktree ready, such as installing dependencies.
+setup = []
+
+[sensitive]
+# A diff that matches needs a worker on `model`, or a code review on `model`.
+paths = []          # globs: "db/migrations/**"
+path_patterns = []  # regular expressions: "(^|/)auth([/._-]|$)"
+line_patterns = []  # regular expressions, matched against added and removed lines
+# files_with_all = [["pattern one", "pattern two"]]  # a file holding every pattern of a group
+model = "opus"
+effort = "high"
+
+[integration]
+# Push the integration branch after each landing. Set false when a push deploys a preview.
+push = true
+
+# [verify]
+# ignore_dirty = ["**/.coverage"]  # untracked output that does not count as a change
+# commands = ["make stacks-down-check"]  # run in the worker's worktree; each must exit 0
+
+# Words the worker's issue comment must contain, always or when certain paths changed.
+# [[evidence]]
+# when_changed = "**/*.test.ts"
+# comment_must_include = "falsifiability"
+
+# A local stack that one worktree at a time can use, leased with `factory-stack`.
+# [stacks.test]
+# running = "docker ps -q --filter label=com.docker.compose.project=example-test"
+# down = "make test-down"

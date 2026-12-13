@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""factory-stack [-s <stack>] <join|wait|release|drop|status> [name]
+
+join NAME     take a place in the queue; a second join keeps it
+wait NAME     block until NAME heads the queue and the stack is down, then print "granted"
+release NAME  hand the lease on; only the holder can, and only once the stack is down
+drop NAME     remove NAME from the queue (a person's call, for a dead holder)
+status        print the queue and what is running
+
+Stacks are the `[stacks.<name>]` tables of the repo's config. `-s` may be left out when there
+is only one.
+
+Why a script: concurrent workers need a real lock. Two sessions that each wait for the stack to
+go down both start the moment its holder tears down between reruns.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+
+from spec_factory import cli, common, config, stack  # noqa: E402
+
+
+def command():
+    parser = argparse.ArgumentParser(prog="factory-stack")
+    parser.add_argument("-s", "--stack")
+    parser.add_argument("action", choices=["join", "wait", "release", "drop", "status"])
+    parser.add_argument("name", nargs="?")
+    args = parser.parse_args()
+    if args.action != "status" and not args.name:
+        parser.error(f"{args.action} needs a name")
+    cwd = common.require_worktree(".")
+    stacks = config.load(cwd).stacks
+    chosen = args.stack or (next(iter(stacks)) if len(stacks) == 1 else None)
+    if chosen not in stacks:
+        parser.error(f"name a stack with -s: {', '.join(stacks) or 'the config has none'}")
+    lease = stack.Lease(cwd, chosen, stacks[chosen])
+    if args.action == "join":
+        print(f"{args.name} is #{lease.join(args.name)} in the {chosen} queue")
+    elif args.action == "status":
+        lease.status()
+    else:
+        getattr(lease, args.action)(args.name)
+    return 0
+
+
+if __name__ == "__main__":
+    cli.main(command)
