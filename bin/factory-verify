@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""factory-verify <worktree> <issue> [--base <ref>] [--model <tier>] [--review <url>] [--group]
+
+Check one settled worker. With `--base` it is a spec-run worker, judged against the local
+integration branch. Without it, it is a ticket with its own PR, judged against the default
+branch. `--group` is a worker that is not the last on a shared branch, so no PR is expected.
+An issue of `-` is a spec-run worker with no ticket. Exit status 1 means a check failed.
+
+Why a script: the coordinator must not take a worker's word, and the checks must not vary.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+
+from spec_factory import cli, common, config, verify  # noqa: E402
+
+
+def command():
+    parser = argparse.ArgumentParser(prog="factory-verify")
+    parser.add_argument("worktree")
+    parser.add_argument("issue", type=cli.issue)
+    parser.add_argument("--base")
+    parser.add_argument("--model")
+    parser.add_argument("--review")
+    parser.add_argument("--group", action="store_true")
+    args = parser.parse_args()
+    if args.issue is None and not args.base:
+        parser.error("an issue of - needs --base")
+    worktree = common.require_worktree(args.worktree)
+    report = verify.verify(worktree, args.issue, config.load(worktree), common.default_ref(worktree),
+                           base=args.base, model=args.model, review=args.review, group=args.group)
+    return 1 if report.failed else 0
+
+
+if __name__ == "__main__":
+    cli.main(command)

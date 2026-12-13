@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""factory-launch <name> --branch <branch> --base <ref> --model <tier> --brief <file>
+    [--effort <level>] [--prompt <text>] [--permission-mode <mode>] [--no-worker-settings]
+
+Make the worker's worktree from <ref> in the Herdr app's checkout directory, copy and set up
+what the repo's config lists, start Claude in a new space, and wait for its first turn.
+`--prompt` is typed input, such as `/mattpocock-skills:implement #12`, and the brief then goes
+into the system prompt. Without it the brief is the launch prompt. Prints one JSON line with the
+terminal address. Exit status: 2 refused, 3 a person must answer a prompt, 4 the worktree is not
+ready, 5 the worker did not start, 6 no turn was reported.
+
+Why a script: a wrong flag order or a dropped flag changes the model or the cost without any
+error.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+
+from spec_factory import cli, common, config, launch  # noqa: E402
+
+
+def command():
+    parser = argparse.ArgumentParser(prog="factory-launch")
+    parser.add_argument("name")
+    parser.add_argument("--branch", required=True)
+    parser.add_argument("--base", required=True)
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--brief", required=True)
+    parser.add_argument("--effort")
+    parser.add_argument("--prompt")
+    parser.add_argument("--permission-mode")
+    parser.add_argument("--no-worker-settings", action="store_true")
+    args = parser.parse_args()
+
+    repo = launch.main_checkout(common.require_worktree("."))
+    settings = config.load(repo)
+    launch.preflight(args.name)
+    argv = launch.claude_argv(
+        launch.read_brief(args.brief), args.model, effort=args.effort, prompt=args.prompt,
+        permission_mode=args.permission_mode, settings=not args.no_worker_settings)
+    directory = launch.worktrees_root() / repo.name / args.branch.replace("/", "-")
+    launch.add_worktree(repo, directory, args.branch, args.base)
+    launch.prepare(repo, directory, settings)
+    address, space = launch.start(args.name, directory, argv)
+    status, seen = launch.confirm(address)
+    if status:
+        print(seen, file=sys.stderr)
+    print(json.dumps({"address": address, "name": args.name, "dir": str(directory),
+                      "branch": args.branch, "space": space,
+                      "status": "started" if status == 0 else "check"}), flush=True)
+    return status
+
+
+if __name__ == "__main__":
+    cli.main(command)

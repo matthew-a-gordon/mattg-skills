@@ -1,0 +1,74 @@
+"""Errors, git calls and worktree facts the commands share."""
+
+import subprocess
+from pathlib import Path
+
+
+class Refusal(Exception):
+    """A command cannot go on. `code` is its exit status."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def git(cwd, *args, check=True):
+    """Run git in `cwd`. With `check` off, return the finished process."""
+    done = subprocess.run(
+        ["git", "-C", str(cwd), "-c", "core.quotePath=false", *args],
+        capture_output=True,
+        text=True,
+        errors="replace",
+    )
+    if not check:
+        return done
+    if done.returncode != 0:
+        raise Refusal(2, f"git {' '.join(args)} failed in {cwd}: {done.stderr.strip()}")
+    return done.stdout
+
+
+def require_worktree(path):
+    path = Path(path)
+    if not path.is_dir() or git(path, "rev-parse", "--git-dir", check=False).returncode != 0:
+        raise Refusal(2, f"worktree {path} does not exist")
+    return path.resolve()
+
+
+def common_dir(cwd):
+    """The git directory every worktree of the clone shares."""
+    return Path(git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
+
+
+def default_ref(cwd):
+    """The remote default branch, such as origin/main, as a local ref. Nothing is fetched."""
+    head = git(cwd, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD", check=False)
+    if head.returncode == 0:
+        return head.stdout.strip()
+    if git(cwd, "rev-parse", "--verify", "--quiet", "origin/main", check=False).returncode == 0:
+        return "origin/main"
+    raise Refusal(2, "no origin/HEAD or origin/main here: run `git remote set-head origin --auto`")
+
+
+def changed_files(worktree, against):
+    """Paths the branch changed since it left `against`. A rename lists both names."""
+    out = git(worktree, "diff", "--name-only", "--no-renames", "-z", f"{against}...HEAD")
+    return [path for path in out.split("\0") if path]
+
+
+def dirty_files(worktree, ignore=()):
+    """Paths with uncommitted or untracked changes, without those `ignore` matches."""
+    out = git(worktree, "status", "--porcelain", "-z", "--untracked-files=all")
+    entries = [entry for entry in out.split("\0") if entry]
+    paths = []
+    while entries:
+        entry = entries.pop(0)
+        status, path = entry[:2], entry[3:]
+        if status[0] in "RC" and entries:
+            entries.pop(0)
+        if not any(pattern.match(path) for pattern in ignore):
+            paths.append(path)
+    return paths
+
+
+def tail(text, lines=40):
+    return "\n".join(text.rstrip("\n").splitlines()[-lines:])
