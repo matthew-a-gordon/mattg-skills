@@ -36,5 +36,25 @@ class Config(unittest.TestCase):
         self.assertIn("factory.toml", self.refusal("[gate\n"))
 
 
+class CheckConfig(unittest.TestCase):
+    """A repo's first config can be checked before it is on the default branch."""
+
+    def check(self, text):
+        run = SpecRun(None)
+        self.addCleanup(run.cleanup)
+        draft = run.root / "draft.toml"
+        draft.write_text(text)
+        return run.run("factory-gate", "--check-config", draft)
+
+    def test_a_good_file_passes(self):
+        done = self.check('[gate]\ncommands = ["true"]\n')
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_bad_file_is_refused(self):
+        done = self.check('[gate]\ncommand = ["true"]\n')
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("unknown key 'gate.command'", done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

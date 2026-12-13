@@ -7,6 +7,8 @@ The commands read the file from the remote default branch (`origin/HEAD`, else `
 never from a worker's worktree or an integration branch. A worker therefore cannot loosen its own
 rules, and a change takes effect once a person has merged it and the clone has fetched it.
 
+Check a draft before it is merged with `factory-gate --check-config <file>`.
+
 An unknown key stops the command. A misspelled table would otherwise switch a rule off without a
 word.
 

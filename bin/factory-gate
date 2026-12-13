@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """factory-gate [<worktree>] [--base <ref>]
+factory-gate --check-config <file>
 
 Run the repo's checks on the committed branch and record each command, its exit code and the
 commit. `--base` is the integration branch in a spec run. Without it the diff is measured from
-the default branch.
+the default branch. `--check-config` only reads a draft config and says whether it parses.
 
 Why a script: a record proves a command passed on this commit. A comment saying so does not.
 """
@@ -21,7 +22,16 @@ def command():
     parser = argparse.ArgumentParser(prog="factory-gate")
     parser.add_argument("worktree", nargs="?", default=".")
     parser.add_argument("--base")
+    parser.add_argument("--check-config", metavar="FILE")
     args = parser.parse_args()
+    if args.check_config:
+        try:
+            text = Path(args.check_config).read_text()
+        except OSError as error:
+            raise common.Refusal(2, f"cannot read {args.check_config}: {error}") from None
+        config.parse(text)
+        print(f"{args.check_config} is valid")
+        return 0
     worktree = common.require_worktree(args.worktree)
     return gate.run(worktree, args.base or common.default_ref(worktree), config.load(worktree))
 
