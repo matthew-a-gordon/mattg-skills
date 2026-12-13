@@ -3,12 +3,12 @@
     "mattpocock": {
       "source": { "source": "github", "repo": "mattpocock/skills" }
     },
-    "spec-factory": {
-      "source": { "source": "github", "repo": "matthew-a-gordon/spec-factory" }
+    "mattg-skills": {
+      "source": { "source": "github", "repo": "matthew-a-gordon/mattg-skills" }
     }
   },
   "enabledPlugins": {
     "mattpocock-skills@mattpocock": true,
-    "spec-factory@spec-factory": true
+    "spec-factory@mattg-skills": true
   }
 }

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Run `claude plugin validate --strict` and fail on anything but the missing version.
+"""Run `claude plugin validate --strict` on the marketplace and each plugin.
 
-Why a script: `--strict` turns the "No version specified" warning into a failure, and the
+Fail on anything but the missing version.
+
+Why a script: `--strict` turns the "No version specified" warning into a failure, and each
 plugin leaves `version` unset on purpose so that each commit is an update. CI needs every other
 warning to fail, so the report has to be read field by field.
 """
@@ -32,24 +34,31 @@ def problems(report):
     return found
 
 
-def main():
+def validate(path, profile):
     done = subprocess.run(
-        ["claude", "plugin", "validate", str(ROOT), "--strict", "--json", "--profile", "directory"],
+        ["claude", "plugin", "validate", str(path), "--strict", "--json", *profile],
         capture_output=True,
         text=True,
     )
     try:
-        report = json.loads(done.stdout)
-        found = problems(report)
+        return problems(json.loads(done.stdout))
     except (json.JSONDecodeError, KeyError, TypeError) as error:
-        print(f"could not read the validator's report ({error!r}):")
-        print(done.stdout + done.stderr)
-        return 1
-    for problem in found:
-        print(problem)
-    if not found:
-        print("plugin validation passed")
-    return 1 if found else 0
+        return [f"could not read the validator's report ({error!r}):\n{done.stdout}{done.stderr}"]
+
+
+def main():
+    failed = False
+    plugins = sorted((ROOT / "plugins").iterdir())
+    # The directory's own checks take a plugin folder, not a marketplace.
+    for path, profile in [(ROOT, []), *((plugin, ["--profile", "directory"]) for plugin in plugins)]:
+        name = "marketplace" if path == ROOT else path.relative_to(ROOT).as_posix()
+        found = validate(path, profile)
+        for problem in found:
+            print(f"{name}: {problem}")
+        if not found:
+            print(f"{name}: validation passed")
+        failed = failed or bool(found)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

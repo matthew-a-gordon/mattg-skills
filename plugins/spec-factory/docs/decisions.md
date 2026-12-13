@@ -33,7 +33,8 @@ those live in each repository's config.
 
 ## The plugin
 
-- It is its own marketplace. `bin/` puts the commands on the Bash tool's path.
+- The repository is the `mattg-skills` marketplace, and each plugin has its own folder under
+  `plugins/`. `bin/` puts the commands on the Bash tool's path.
 - Neither manifest sets a `version`, so each commit on `main` is an update. CI on `main` is what
   protects the machines that update.
 - `claude plugin validate --strict` treats a missing `version` as a failure, so
