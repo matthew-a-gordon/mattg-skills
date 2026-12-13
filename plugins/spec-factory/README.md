@@ -38,6 +38,10 @@ Run `/spec-factory:repo-setup` in it. It writes `.claude/factory.toml`, the repo
 rules, and the settings that offer the plugin to your teammates, and opens a pull request. Each
 teammate still installs the plugin once, and that install covers the repository's git worktrees.
 
+If the repository pins its tools, for example with mise, set
+[`[shell] prefix`](docs/config.md#shell) in that file. The gate, worktree setup, verify checks and
+stack probes then run with the pinned tools. A worker's own Claude session is not affected.
+
 Trust the repository in Claude Code before the first run. A worker started in one you have not
 trusted stops at the trust prompt, and `factory-launch` exits 3 for you to answer it.
 
