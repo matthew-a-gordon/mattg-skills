@@ -67,6 +67,12 @@ The brief: run `/mattpocock-skills:code-review` against `<review base>`, change 
 findings as a comment on issue #N, and end with the comment's URL. Send real findings to the
 ticket's worker. Then verify again with `--review <url>`.
 
+## What the checks read
+
+`factory-verify` and `factory-merge` read a `Code-review:` line and a `Mutation-result:` line from
+the worker's issue comments. A worker that reports the same facts in prose is asked for the lines,
+not excused from them.
+
 ## Commits, PRs and merging
 
 - Commit subjects and PR titles are Conventional Commits: `type(scope): summary`.

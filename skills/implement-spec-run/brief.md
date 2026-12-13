@@ -50,11 +50,18 @@ Stack: none. Start no shared service. If a check needs one, ask.
    <!-- Ticket with its own PR, or the last worker on a shared branch. -->
    Push, then open a PR to the default branch with a Conventional Commits title. Write the body with
    the `mattpocock-skills:pr` skill, with a `Closes #N` line for [[FILL: each ticket on the branch]].
-6. Comment on the issue. The coordinator's checks read this comment, so it names: the approach;
-   the code review result, with the words "code review"; the mutation and its failing run, with the
-   word "mutation" and "failed" or "red"; the gate result[[FILL: and any words the repo's
-   [[evidence]] rules require]]; and out-of-scope findings under "Follow-ups", with the
-   `has-followups` label on the issue when there are any.
+6. Comment on the issue with the approach, the mutation and its failing output, the gate result
+   [[FILL: and whatever the repo's evidence rules require]], and out-of-scope findings under
+   "Follow-ups", with the `has-followups` label on the issue when there are any. The coordinator's
+   checks read two lines of that comment, each on its own line:
+
+   ```text
+   Code-review: <what it found, and what you did about it>
+   Mutation-result: red
+   ```
+
+   Write `Mutation-result: survived` when no test failed. That needs a better test, not a different
+   word.
 7. End with a report as your final message: your branch and head commit, the PR link if you opened
    one, your time inside stack commands and your total time.
 
