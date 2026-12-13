@@ -6,14 +6,16 @@ those live in each repository's config.
 ## Backends
 
 - Runs a person watches use the Herdr app. There is no second backend.
-- Unattended jobs run headless `claude` and are outside this plugin.
+- The one unattended job in the plugin is the backlog lane. Your scheduler starts it in a Herdr
+  terminal. Other unattended jobs run headless `claude` and are outside this plugin.
 
 ## The loop
 
 - One worktree and one worker per ticket, launched with `/mattpocock-skills:implement #N`.
-- A ticket shows test-first work, a named mutation that failed, a code review and a passing gate.
-- One session builds a ticket and a second reviews and fixes it. Review and fixes done in the
-  builder's session would run at its largest context.
+- A ticket shows test-first work, a named mutation that failed and a passing gate.
+- Review follows risk. A sensitive ticket in a spec run gets a review of its own, and every spec is
+  reviewed whole before its PR. A ticket with its own PR is always reviewed, except a backlog one.
+- A review is a second session. In the builder's session it would run at its largest context.
 - A ticket is sized to finish under about 150k tokens of context. A larger one is split.
 - A spec lands verified fast-forwards on one integration branch and opens one PR.
 - A person merges every PR. Every change goes through a PR, documentation included.
@@ -21,7 +23,8 @@ those live in each repository's config.
 - A spec closes only when all its tickets landed. Otherwise the PR says `Part of #N`.
 - A script lands each worker. No agent does it by hand.
 - Small tickets share a PR, up to about 400 changed lines and 10 files.
-- Fix workers run on the sensitive tier.
+- Fix workers run on the sensitive tier. Routine work runs on Sonnet at medium effort, and the
+  coordinator needs no more than Sonnet.
 - One lease command orders the use of a shared stack.
 - Findings outside a ticket go in its issue comment, with the `has-followups` label.
 - Branches are `fix/`, `feat/` or `chore/`.

@@ -29,7 +29,7 @@ and a group.
 Print one table: ticket, edges, stack, model, effort, PR group. Give the reason for every group of
 two or more, and for each ticket left alone that shares a file with another. Flag a PR certain to
 conflict, such as two that regenerate one file. List each ticket you propose to split, with its
-parts. Wait for the human's approval.
+parts, and say how many workers run at once. Wait for the human's approval.
 
 ## 3. Launch
 

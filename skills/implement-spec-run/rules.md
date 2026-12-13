@@ -1,6 +1,6 @@
 # Rules for a run
 
-These apply to `implement-spec-run` and `orchestrate-tickets`. The repo's own rules are in
+These apply to `implement-spec-run`, `orchestrate-tickets` and `backlog-sweep`. The repo's own rules are in
 `docs/agents/orchestration.md` when it has one, and they add to these.
 
 ## Before anything
@@ -16,13 +16,16 @@ The human approves these with the plan table. You may raise a tier for one ticke
 
 | Work | Model | Effort |
 |---|---|---|
-| A ticket whose likely diff matches nothing under `[sensitive]` | `sonnet` | default |
-| A sensitive ticket | `[sensitive].model` | `[sensitive].effort` |
+| A ticket whose likely diff matches nothing under `[sensitive]` | `sonnet` | `medium` |
+| Building a sensitive ticket | `[sensitive].build_model`, or `[sensitive].model` when unset | `[sensitive].effort` |
 | The review and fix of a ticket | the ticket's tier, or `[sensitive].model` when the diff is sensitive | the matching effort |
 | A fix worker or a merge of the default branch | `[sensitive].model` | `[sensitive].effort` |
 | Read-only checks: board status, CI, `gh` queries | `haiku` | default |
 
 `default` means the launch passes no `--effort`.
+
+You, the coordinator, need no more than Sonnet. On a larger model, say so with the plan, so the
+human can switch with `/model` before approving.
 
 ## Reading the tickets
 
@@ -41,10 +44,16 @@ The human approves these with the plan table. You may raise a tier for one ticke
   your summary.
 - A ticket is stack-touching when a check it needs uses a stack listed under `[stacks]`.
 
+## Width
+
+The plan says how many workers run at once: every ready ticket, unless the human sets a lower
+number.
+
 ## Stack
 
-Stack-touching workers queue with `factory-stack`; the brief carries the lines. Start the next
-one only when the queue or the blocked-by edges allow. Only the human runs
+Stack-touching workers queue with `factory-stack`; the brief carries the lines. Launch each with
+`--stack <name>`, its review session too, so it gets only the MCP servers the config names for that
+stack. Start the next one only when the queue or the blocked-by edges allow. Only the human runs
 `factory-stack drop`.
 
 ## Questions from workers
@@ -61,24 +70,32 @@ or park it.
 
 ## Review and fix
 
-The session that builds a ticket stops at its commit. A second session reviews and fixes it, so
-the review starts from a small context. For each builder that settles:
+The session that builds a ticket stops at its commit. A review is a second session, so it starts
+from a small context. Which tickets get one:
 
-1. Run `factory-verify <worktree> <N> --model <tier>`, with `--base <integration branch>` in a spec
-   run and `--group` otherwise. A FAIL for the missing `Code-review:` line is expected.
-2. Fill in [`review-brief.md`](review-brief.md) with the other FAIL lines, and start the session in
-   the same worktree. Take the sensitive tier when the check called the diff sensitive.
+| Ticket | Review of its own | Its check |
+|---|---|---|
+| In a spec run | Only when `factory-merge` asks: a sensitive diff, or `[review] every_ticket` | `factory-merge` |
+| With its own PR | Always | `factory-verify --group` on the builder, then `factory-verify` |
+| From the backlog lane | Only a diff that turned out sensitive | `factory-verify --routine` |
+
+A check asks for a review with a FAIL for the missing `Code-review:` line. To start one:
+
+1. Fill in [`review-brief.md`](review-brief.md) with the other FAIL lines.
+2. Launch it in the builder's worktree, on the sensitive tier when the check called the diff
+   sensitive:
 
    ```sh
    factory-launch review-<N> --branch <worker-branch> --base <worker-branch> \
-     --model <tier> [--effort <level>] --brief <file>
+     --model <tier> [--effort <level>] [--stack <name>] --brief <file>
    ```
 
-3. When it settles, verify or land the ticket. A sensitive diff built below the sensitive tier
-   takes `--review <the URL of the review comment>`.
+3. When it settles, check again. A sensitive diff built below the sensitive tier takes
+   `--review <the URL of the review comment>`.
 
-Later fixes go to the review session, which has the smaller context. When only its fixes made the
-diff sensitive, start `review-<N>-2` on the sensitive tier.
+Later fixes go to the review session, which has the smaller context. A ticket with no review
+session takes its fixes itself. When only a review's fixes made the diff sensitive, start
+`review-<N>-2` on the sensitive tier.
 
 ## What the checks read
 
@@ -90,6 +107,12 @@ in prose is asked for the line, not excused from it.
 
 - Commit subjects and PR titles are Conventional Commits: `type(scope): summary`.
 - A person merges every PR. No agent merges into the default branch or pushes to it.
+
+## Tickets that fail
+
+A ticket that ends blocked or abandoned gets an entry for the repo's `IMPOSSIBLE.md`, when it has
+one: the prompt, the context and why it failed. In a spec run the fix worker adds it to the
+integration branch. Otherwise put the entry in your report.
 
 ## Findings outside a ticket
 
