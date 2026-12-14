@@ -2,6 +2,13 @@
 
 The plugin has no version numbers. Every commit on `main` is a release.
 
+## 2026-12-14
+
+- The repository moved to `workandthrive-ai/mattg-skills`. The marketplace and plugin names are the
+  same. On each machine, change the `mattg-skills` source in `~/.claude/settings.json` to the new
+  repository, then run `claude plugin marketplace add workandthrive-ai/mattg-skills`. Change the
+  same entry in each repo's `.claude/settings.json`.
+
 ## 2026-12-13
 
 - Briefs and the coordinator's rules now search with `rg -n` first and use `LSP` only for names too

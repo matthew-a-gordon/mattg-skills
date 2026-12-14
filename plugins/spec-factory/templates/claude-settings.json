@@ -4,7 +4,7 @@
       "source": { "source": "github", "repo": "mattpocock/skills" }
     },
     "mattg-skills": {
-      "source": { "source": "github", "repo": "matthew-a-gordon/mattg-skills" }
+      "source": { "source": "github", "repo": "workandthrive-ai/mattg-skills" }
     }
   },
   "enabledPlugins": {
