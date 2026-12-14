@@ -28,7 +28,7 @@ fails to load for want of its dependency.
 
 ```text
 /plugin marketplace add mattpocock/skills
-/plugin marketplace add matthew-a-gordon/mattg-skills
+/plugin marketplace add workandthrive-ai/mattg-skills
 /plugin install spec-factory@mattg-skills
 ```
 
@@ -118,7 +118,7 @@ stack queues under `~/.local/state/spec-factory/`.
 
 ## Develop
 
-See the repository's [contributing rules](https://github.com/matthew-a-gordon/mattg-skills/blob/main/CONTRIBUTING.md)
+See the repository's [contributing rules](https://github.com/workandthrive-ai/mattg-skills/blob/main/CONTRIBUTING.md)
 and the [decisions](docs/decisions.md) behind the design.
 
 ## License

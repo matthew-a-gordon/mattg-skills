@@ -12,7 +12,7 @@ Add the `mattpocock` marketplace first. `spec-factory` depends on a plugin in it
 
 ```text
 /plugin marketplace add mattpocock/skills
-/plugin marketplace add matthew-a-gordon/mattg-skills
+/plugin marketplace add workandthrive-ai/mattg-skills
 /plugin install spec-factory@mattg-skills
 ```
 

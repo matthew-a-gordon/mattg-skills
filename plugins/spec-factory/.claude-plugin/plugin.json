@@ -5,8 +5,8 @@
     "name": "Matt Gordon",
     "url": "https://github.com/matthew-a-gordon"
   },
-  "homepage": "https://github.com/matthew-a-gordon/mattg-skills/tree/main/plugins/spec-factory",
-  "repository": "https://github.com/matthew-a-gordon/mattg-skills",
+  "homepage": "https://github.com/workandthrive-ai/mattg-skills/tree/main/plugins/spec-factory",
+  "repository": "https://github.com/workandthrive-ai/mattg-skills",
   "license": "Apache-2.0",
   "keywords": ["orchestration", "worktree", "herdr", "spec", "tickets"],
   "dependencies": [{ "name": "mattpocock-skills", "marketplace": "mattpocock" }]
